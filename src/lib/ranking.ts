@@ -20,6 +20,7 @@
  * The song that is currently playing never moves: it is not part of the
  * ranked queue at all.
  */
+import { cleanLobby, DEFAULT_LOBBY, type LobbySettings } from "./lobby";
 import { cleanVibeIds, cleanVibePrices } from "./vibes";
 
 export type PartySettings = {
@@ -38,7 +39,7 @@ export type PartySettings = {
   djMode: boolean;
   /** Approval mode: guest requests wait in "Pending" until the DJ approves them. */
   approvalMode: boolean;
-  /** The next N songs are locked: hearts can't move them (0 = off, max 5). */
+  /** The next N songs are locked: hearts can't move them (0 = off, max MAX_LOCK). Works with or without DJ Mode. */
   lockCount: number;
   /** DJ Spotlight: shown on guest screens and the replay ("DJ ___ is spinning"). */
   djName: string;
@@ -53,7 +54,12 @@ export type PartySettings = {
    * boxes when FEATURE_VIBE_PRICING=1.
    */
   vibePrices: Record<string, number>;
+  /** The party lobby's look and the Upcoming Parties listing (see src/lib/lobby.ts). */
+  lobby: LobbySettings;
 };
+
+/** Most songs a host can lock in order ("10-song lock"). */
+export const MAX_LOCK = 10;
 
 export const DEFAULT_SETTINGS: PartySettings = {
   heartWeight: 1,
@@ -73,6 +79,7 @@ export const DEFAULT_SETTINGS: PartySettings = {
   vibes: [],
   vibesOnly: true,
   vibePrices: {},
+  lobby: DEFAULT_LOBBY,
 };
 
 export function normalizeSettings(raw: unknown): PartySettings {
@@ -100,12 +107,13 @@ export function normalizeSettings(raw: unknown): PartySettings {
     replayShowPeople: bool("replayShowPeople"),
     djMode: bool("djMode"),
     approvalMode: bool("approvalMode"),
-    lockCount: Math.round(num("lockCount", 0, 5)),
+    lockCount: Math.round(num("lockCount", 0, MAX_LOCK)),
     djName: text("djName", 60),
     djInstagram: /^[a-z0-9._]{1,30}$/.test(ig) ? ig : "",
     vibes: cleanVibeIds(s.vibes),
     vibesOnly: bool("vibesOnly"),
     vibePrices: cleanVibePrices(s.vibePrices),
+    lobby: cleanLobby(s.lobby),
   };
 }
 

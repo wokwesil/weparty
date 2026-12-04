@@ -115,7 +115,7 @@ body {
   pointer-events: none;
 }
 .btn-primary {
-  color: white;
+  color: var(--btn-ink, white);
   background: linear-gradient(120deg, var(--color-pink), var(--color-violet));
   box-shadow: 0 10px 30px -10px color-mix(in oklab, var(--color-pink) 70%, transparent);
 }
