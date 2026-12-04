@@ -49,7 +49,7 @@ export function toPublicEvent(e: EventRow): EventPublic {
     replayAppleUrl: e.replay_apple_playlist_url,
     djMode: s.djMode,
     approvalMode: s.djMode && s.approvalMode,
-    lockCount: s.djMode ? s.lockCount : 0,
+    lockCount: s.lockCount,
     dj:
       s.djMode && s.djName
         ? {
@@ -186,9 +186,9 @@ export async function updateSettings(hostId: string, eventId: string, patch: Par
   return next;
 }
 
-/** Approval mode and song locks are DJ Mode features. */
+/** Approval mode is a DJ Mode feature. The song lock works for every host. */
 export const effectiveApproval = (s: PartySettings) => s.djMode && s.approvalMode;
-export const effectiveLock = (s: PartySettings) => (s.djMode ? s.lockCount : 0);
+export const effectiveLock = (s: PartySettings) => s.lockCount;
 
 export async function setSubmissionsOpen(hostId: string, eventId: string, open: boolean) {
   await requireEventRole(hostId, eventId, "dj");

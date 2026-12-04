@@ -7,6 +7,7 @@ import { Backdrop, PoweredBy, Wordmark } from "@/components/Brand";
 import { VibeChips } from "@/components/VibeChips";
 import { DjSpotlight } from "@/components/DjSpotlight";
 import { HowItWorksCompact } from "@/components/HowItWorks";
+import { PreParty } from "@/components/PreParty";
 import { ApiError, apiFetch, resizeImage } from "@/lib/client";
 import { blobToDataUrl, dataUrlToBlob, forgetProfile, getSavedProfile, saveProfile, trackStep, type SavedProfile } from "@/lib/device";
 import type { EventPublic } from "@/lib/types";
@@ -24,6 +25,8 @@ export function JoinForm({
   vibes = [],
   maxPicks,
   lobby,
+  startsAt = null,
+  lockCount = 0,
 }: {
   code: string;
   eventName: string;
@@ -33,6 +36,8 @@ export function JoinForm({
   vibes?: EventPublic["vibes"];
   maxPicks: number;
   lobby?: EventPublic["lobby"];
+  startsAt?: string | null;
+  lockCount?: number;
 }) {
   const router = useRouter();
   const [saved, setSaved] = useState<SavedProfile | null>(null);
@@ -149,6 +154,7 @@ export function JoinForm({
             <DjSpotlight dj={dj} compact />
           </div>
         )}
+        <PreParty startsAt={startsAt} lockCount={lockCount} className="mt-4" />
         <VibeChips vibes={vibes} className="mt-3" />
         {!(useSaved && saved) && <HowItWorksCompact maxPicks={maxPicks} />}
       </section>

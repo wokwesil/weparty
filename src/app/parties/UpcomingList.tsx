@@ -191,7 +191,7 @@ function PartyCard({ p }: { p: UpcomingParty }) {
         <div className="mt-2 flex items-center justify-between border-t border-white/10 pt-3">
           <span className="text-xs text-muted">{p.guests > 0 ? `${p.guests} in the party` : "Be the first in"}</span>
           <span className="rounded-full bg-[linear-gradient(120deg,var(--color-pink),var(--color-violet))] px-4 py-1.5 text-xs font-bold text-[var(--btn-ink)] transition group-hover:brightness-110">
-            {p.live ? "Join now →" : "Get in →"}
+            {p.live ? "Join now →" : "Add your songs →"}
           </span>
         </div>
       </div>

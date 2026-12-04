@@ -577,6 +577,11 @@ export async function hostAddSong(hostId: string, eventId: string, raw: unknown)
     on conflict (event_id, apple_song_id) do update set status = case
       when queue_items.status in ('removed','skipped','declined','pending') then 'queued' else queue_items.status end
     returning id`;
+  // With a song lock on, songs the host lines up before the party stay in the order added.
+  await sql.begin(async (tx) => {
+    const event = await lockEvent(tx, eventId);
+    await refillLock(tx, event);
+  });
   await logEvent(eventId, `host:${hostId}`, "host_added_song", { title: s.title });
   await notifyEventChanged(eventId);
   return rows[0].id;

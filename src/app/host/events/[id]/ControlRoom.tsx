@@ -13,7 +13,7 @@ import { SongBrowser } from "@/components/SongBrowser";
 import { StatusPill } from "@/components/StatusPill";
 import { ToastProvider, useToast } from "@/components/Toast";
 import { apiFetch, formatDuration } from "@/lib/client";
-import type { PartySettings } from "@/lib/ranking";
+import { MAX_LOCK, type PartySettings } from "@/lib/ranking";
 import type { QueueSnapshot, Song, SongView } from "@/lib/types";
 import { useLiveData } from "@/lib/useLive";
 import { CrowdPulse, DjBooth, DjModePanel, type Block } from "./DjBooth";
@@ -200,6 +200,7 @@ function Room({ eventId, code, joinUrl, initial }: { eventId: string; code: stri
                   {!ended && <button className="btn btn-ghost px-3 py-1.5 text-xs" onClick={() => setAdding(true)}>＋ Add song</button>}
                 </div>
               </div>
+              {!ended && <SongLock eventId={eventId} lockCount={data.settings.lockCount} queued={s.queue.length} onSaved={refresh} />}
               {s.queue.length === 0 ? (
                 <p className="glass rounded-2xl p-6 text-center text-muted">The queue is empty. Guests&apos; picks will appear here.</p>
               ) : (
@@ -673,6 +674,64 @@ function ActivityLog({ log, people }: { log: HostState["log"]; people: HostState
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/**
+ * Song lock: the next N songs (up to 10) stay in the order they're in, and
+ * hearts only reorder what comes after. Turned on before the party, the first
+ * songs guests (or the host) add become the opening playlist.
+ */
+function SongLock({ eventId, lockCount, queued, onSaved }: { eventId: string; lockCount: number; queued: number; onSaved: () => void }) {
+  const toast = useToast();
+  const [saving, setSaving] = useState(false);
+  const set = async (n: number) => {
+    setSaving(true);
+    try {
+      await apiFetch(`/api/host/events/${eventId}/settings`, { method: "PATCH", json: { lockCount: n } });
+      toast(n ? `Next ${n} song${n === 1 ? "" : "s"} locked in order` : "Lock off: the crowd decides the order", "success");
+      onSaved();
+    } catch (e) {
+      toast((e as Error).message, "error");
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <div className="glass mb-3 rounded-2xl p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="mr-auto text-sm font-bold">🔒 Song lock {lockCount > 0 && <span className="text-lime">· next {lockCount} locked</span>}</p>
+        <div className="flex gap-1" role="group" aria-label="How many songs to lock">
+          {[0, 3, 5, MAX_LOCK].map((n) => (
+            <button
+              key={n}
+              disabled={saving}
+              aria-pressed={lockCount === n}
+              onClick={() => set(n)}
+              className={`min-h-9 rounded-full px-3 text-xs font-bold ${lockCount === n ? "bg-lime text-black" : "bg-white/5 text-muted hover:text-white"}`}
+            >
+              {n === 0 ? "Off" : n}
+            </button>
+          ))}
+          <select
+            aria-label="Any number of songs to lock"
+            value={lockCount}
+            disabled={saving}
+            onChange={(e) => set(Number(e.target.value))}
+            className="min-h-9 rounded-full bg-white/5 px-2 text-xs text-muted"
+          >
+            {Array.from({ length: MAX_LOCK + 1 }, (_, n) => (
+              <option key={n} value={n}>{n === 0 ? "Off" : `${n} songs`}</option>
+            ))}
+          </select>
+        </div>
+      </div>
+      <p className="mt-1 text-xs text-muted">
+        {lockCount > 0
+          ? `The first ${lockCount} songs in line play in that order, whoever added them, and hearts can't move them${queued < lockCount ? ` (${queued} of ${lockCount} in line so far)` : ""}. As each one plays, the next song slides into the lock.`
+          : "Turn this on before the party: guests who scan early add songs, and the first ones in line (up to 10) lock in as your opening playlist. You can add songs too."}
+      </p>
     </div>
   );
 }

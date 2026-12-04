@@ -49,3 +49,17 @@ Linked from the home page ("See upcoming parties") and the footer.
 
 - `tests/unit/lobby.test.ts`: cleaning host input, every theme complete, readable button text.
 - `tests/integration/lobby.test.ts`: look survives other settings saves, listing rules, flyer upload/remove, non-image flyers rejected.
+
+## Pre-party playlist + 10-song lock
+
+Guests can join and add songs any time before the party's start time (the QR
+link and Upcoming Parties both work early). Guest screens show a "Pre-party"
+banner with the start time and a countdown.
+
+The host's **Song lock** (Live queue tab, and DJ settings) now works for every
+party, not just DJ Mode, and goes up to 10. With it on, the first songs in
+line (up to 10) are locked in that order: hearts can't move them, they only
+reorder what comes after. So when the party starts, the opening playlist is
+already built. As each locked song plays, the next song slides into the lock.
+
+Tests: `tests/integration/song-lock.test.ts`.

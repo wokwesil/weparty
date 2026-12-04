@@ -57,6 +57,8 @@ export default async function EventWelcome({ params }: Props) {
       vibes={pub.vibes}
       maxPicks={pub.maxPicks}
       lobby={pub.lobby}
+      startsAt={pub.startsAt}
+      lockCount={pub.lockCount}
     />
   );
 }
