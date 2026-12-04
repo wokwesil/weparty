@@ -18,6 +18,7 @@ import type { QueueSnapshot, Song, SongView } from "@/lib/types";
 import { useLiveData } from "@/lib/useLive";
 import { CrowdPulse, DjBooth, DjModePanel, type Block } from "./DjBooth";
 import { OfftrackPanel } from "./OfftrackPanel";
+import { LobbyPanel } from "./LobbyPanel";
 import { VibesPanel } from "./VibesPanel";
 
 type HostState = {
@@ -35,7 +36,7 @@ type HostState = {
 };
 
 type Details = { name: string; venueName: string; description: string; startsAt: string; replayAppleUrl: string };
-type Panel = "queue" | "pulse" | "vibes" | "dj" | "guests" | "settings" | "share" | "apple";
+type Panel = "queue" | "pulse" | "lobby" | "vibes" | "dj" | "guests" | "settings" | "share" | "apple";
 
 export function ControlRoom(props: { eventId: string; code: string; joinUrl: string; initial: Details; role: string }) {
   return (
@@ -138,6 +139,7 @@ function Room({ eventId, code, joinUrl, initial }: { eventId: string; code: stri
           [
             ["queue", dj ? `Booth${s.stats.pending ? ` (${s.stats.pending})` : ""}` : "Live queue"],
             ...(dj ? [["pulse", "Crowd Pulse"]] : []),
+            ["lobby", "🎨 Lobby look"],
             ["vibes", data.settings.vibes.length ? `Tonight's vibes (${data.settings.vibes.length})` : "Tonight's vibes"],
             ["dj", dj ? "DJ settings" : "DJ Mode"],
             ["guests", `Guests (${data.people.length})${data.reports.length ? ` · ⚠ ${new Set(data.reports.map((r) => r.guestId)).size}` : ""}`],
@@ -163,6 +165,18 @@ function Room({ eventId, code, joinUrl, initial }: { eventId: string; code: stri
       )}
       {panel === "pulse" && dj && (
         <CrowdPulse eventId={eventId} version={`${s.stats.votes}:${s.stats.songs}:${s.stats.pending}`} act={act} />
+      )}
+      {panel === "lobby" && (
+        <LobbyPanel
+          eventId={eventId}
+          code={code}
+          eventName={s.event.name}
+          startsAt={s.event.startsAt}
+          settings={data.settings}
+          coverUrl={s.event.lobby.coverUrl}
+          role={data.role}
+          onSaved={refresh}
+        />
       )}
       {panel === "vibes" && (
         <VibesPanel eventId={eventId} settings={data.settings} pricing={Boolean(data.features?.vibePricing)} onSaved={refresh} />

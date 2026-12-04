@@ -20,6 +20,7 @@
  * The song that is currently playing never moves: it is not part of the
  * ranked queue at all.
  */
+import { cleanLobby, DEFAULT_LOBBY, type LobbySettings } from "./lobby";
 import { cleanVibeIds, cleanVibePrices } from "./vibes";
 
 export type PartySettings = {
@@ -53,6 +54,8 @@ export type PartySettings = {
    * boxes when FEATURE_VIBE_PRICING=1.
    */
   vibePrices: Record<string, number>;
+  /** The party lobby's look and the Upcoming Parties listing (see src/lib/lobby.ts). */
+  lobby: LobbySettings;
 };
 
 export const DEFAULT_SETTINGS: PartySettings = {
@@ -73,6 +76,7 @@ export const DEFAULT_SETTINGS: PartySettings = {
   vibes: [],
   vibesOnly: true,
   vibePrices: {},
+  lobby: DEFAULT_LOBBY,
 };
 
 export function normalizeSettings(raw: unknown): PartySettings {
@@ -106,6 +110,7 @@ export function normalizeSettings(raw: unknown): PartySettings {
     vibes: cleanVibeIds(s.vibes),
     vibesOnly: bool("vibesOnly"),
     vibePrices: cleanVibePrices(s.vibePrices),
+    lobby: cleanLobby(s.lobby),
   };
 }
 

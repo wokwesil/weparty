@@ -23,6 +23,7 @@ export function JoinForm({
   submissionsOpen,
   vibes = [],
   maxPicks,
+  lobby,
 }: {
   code: string;
   eventName: string;
@@ -31,6 +32,7 @@ export function JoinForm({
   submissionsOpen: boolean;
   vibes?: EventPublic["vibes"];
   maxPicks: number;
+  lobby?: EventPublic["lobby"];
 }) {
   const router = useRouter();
   const [saved, setSaved] = useState<SavedProfile | null>(null);
@@ -118,9 +120,30 @@ export function JoinForm({
       </header>
 
       <section className="mt-6">
-        <p className="text-[11px] font-semibold tracking-[0.35em] text-muted uppercase">You&apos;re invited to</p>
-        <h1 className="mt-1 font-display text-3xl font-black leading-tight">{eventName}</h1>
-        {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+        <div className="flex items-start gap-4">
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-semibold tracking-[0.35em] text-muted uppercase">You&apos;re invited to</p>
+            <h1 className="mt-1 font-display text-3xl font-black leading-tight break-words">{eventName}</h1>
+            {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
+          </div>
+          {lobby?.coverUrl && (
+            <img
+              src={lobby.coverUrl}
+              alt={`${eventName} flyer`}
+              className="aspect-[4/5] w-24 shrink-0 rounded-2xl object-cover shadow-[0_12px_40px_-12px_var(--color-pink)] ring-1 ring-white/15"
+            />
+          )}
+        </div>
+        {lobby?.message && (
+          <p className="mt-4 border-l-2 border-pink pl-3 font-display text-lg leading-snug text-white/90">{lobby.message}</p>
+        )}
+        {lobby?.dressCode && (
+          <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-white/8 px-3 py-1 text-xs font-semibold ring-1 ring-white/10">
+            <span aria-hidden>👗</span>
+            <span className="text-muted">Dress code</span>
+            <span>{lobby.dressCode}</span>
+          </p>
+        )}
         {dj && (
           <div className="mt-3">
             <DjSpotlight dj={dj} compact />

@@ -1,11 +1,13 @@
 import "server-only";
 import { sql } from "../db";
-import { badRequest, notFound } from "../errors";
+import { badRequest, forbidden, notFound } from "../errors";
 import { normalizeSettings, type PartySettings } from "../ranking";
 import { notifyEventChanged } from "../realtime";
 import { randomEventCode } from "../security";
 import type { EventPublic } from "../types";
+import { lobbyPublic } from "../lobby";
 import { vibeTags } from "../vibes";
+import { sniffMime } from "./guests";
 import { requireEventRole, requireOrgRole } from "./hosts";
 import { refillLock } from "./queue";
 
@@ -25,6 +27,8 @@ export type EventRow = {
   play_counter: number;
   version: number | string;
   dj_photo_version: number;
+  /** Bumped when the host uploads a party flyer (0 = none). Added in migration 0006. */
+  cover_version?: number;
   created_at: Date;
   ended_at: Date | null;
 };
@@ -56,7 +60,12 @@ export function toPublicEvent(e: EventRow): EventPublic {
         : null,
     vibes: vibeTags(s.vibes),
     vibesOnly: s.vibes.length > 0 && s.vibesOnly,
+    lobby: lobbyPublic(s.lobby, coverUrl(e)),
   };
+}
+
+export function coverUrl(e: Pick<EventRow, "code" | "cover_version">) {
+  return e.cover_version ? `/api/e/${e.code}/cover?v=${e.cover_version}` : null;
 }
 
 export async function getEventByCode(code: string) {
@@ -142,11 +151,18 @@ export async function setLivePlaylistId(hostId: string, eventId: string, playlis
 }
 
 export async function updateSettings(hostId: string, eventId: string, patch: Partial<PartySettings>) {
-  await requireEventRole(hostId, eventId, "dj");
+  const role = await requireEventRole(hostId, eventId, "dj");
   const next = await sql.begin(async (tx) => {
     const [e] = await tx<EventRow[]>`select * from events where id = ${eventId} for update`;
     const prev = normalizeSettings(e.settings);
     const merged = normalizeSettings({ ...prev, ...patch });
+    // Putting a party on the public Upcoming Parties page is the owner's call, not an invited DJ's.
+    if (merged.lobby.listed !== prev.lobby.listed && role === "dj") {
+      throw forbidden("Only the party's owner can list it on Upcoming Parties.");
+    }
+    if (merged.lobby.listed && !prev.lobby.listed && !e.starts_at) {
+      throw badRequest("Add a date and time to the party first (QR, details & export tab), then list it.");
+    }
     await tx`update events set settings = ${sql.json(merged)} where id = ${eventId}`;
     const updated = { ...e, settings: merged };
     // Explicit filter switched on: take explicit songs that haven't played out of the queue.
@@ -255,4 +271,90 @@ export async function listHostEvents(hostId: string): Promise<HostEventSummary[]
     votes: r.votes,
     played: r.played,
   }));
+}
+
+/* ------------------------------------------------------------------------ */
+/* Party flyer (cover photo for the lobby and Upcoming Parties)              */
+/* ------------------------------------------------------------------------ */
+
+export const MAX_COVER_BYTES = 1_000_000;
+
+export async function setCover(hostId: string, eventId: string, data: Buffer) {
+  await requireEventRole(hostId, eventId, "dj");
+  if (data.length === 0) throw badRequest("That photo is empty.");
+  if (data.length > MAX_COVER_BYTES) throw badRequest("That flyer is too large. Try a smaller one.");
+  const mime = sniffMime(data);
+  if (!mime) throw badRequest("Please upload a JPEG, PNG or WebP image.");
+  await sql.begin(async (tx) => {
+    await tx`insert into event_covers (event_id, mime, data) values (${eventId}, ${mime}, ${data})
+             on conflict (event_id) do update set mime = excluded.mime, data = excluded.data, updated_at = now()`;
+    await tx`update events set cover_version = cover_version + 1 where id = ${eventId}`;
+  });
+  await notifyEventChanged(eventId);
+}
+
+export async function removeCover(hostId: string, eventId: string) {
+  await requireEventRole(hostId, eventId, "dj");
+  await sql.begin(async (tx) => {
+    await tx`delete from event_covers where event_id = ${eventId}`;
+    await tx`update events set cover_version = 0 where id = ${eventId}`;
+  });
+  await notifyEventChanged(eventId);
+}
+
+export async function getCover(eventId: string) {
+  const [p] = await sql<{ mime: string; data: Buffer }[]>`select mime, data from event_covers where event_id = ${eventId}`;
+  return p ?? null;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Upcoming Parties (public page, only parties the owner chose to list)      */
+/* ------------------------------------------------------------------------ */
+
+export type UpcomingParty = {
+  code: string;
+  name: string;
+  venueName: string | null;
+  description: string | null;
+  startsAt: string;
+  live: boolean;
+  hostName: string;
+  guests: number;
+  vibes: EventPublic["vibes"];
+  lobby: EventPublic["lobby"];
+};
+
+/**
+ * Listed parties that haven't ended: anything starting from 8 hours ago
+ * (so a party still shows while it's going) up to 6 months out.
+ */
+export async function listUpcomingParties(limit = 60): Promise<UpcomingParty[]> {
+  const rows = await sql<(EventRow & { org_name: string; guests: number })[]>`
+    select e.*, o.name as org_name,
+           (select count(*)::int from guests g where g.event_id = e.id and not g.is_blocked) as guests
+    from events e
+    join organizations o on o.id = e.org_id
+    where (e.settings -> 'lobby' ->> 'listed') = 'true'
+      and e.status <> 'ended'
+      and e.starts_at is not null
+      and e.starts_at > now() - interval '8 hours'
+      and e.starts_at < now() + interval '183 days'
+    order by e.starts_at asc
+    limit ${limit}`;
+  const now = Date.now();
+  return rows.map((e) => {
+    const pub = toPublicEvent(e);
+    return {
+      code: e.code,
+      name: e.name,
+      venueName: e.venue_name,
+      description: e.description,
+      startsAt: e.starts_at!.toISOString(),
+      live: e.status === "live" && e.starts_at!.getTime() <= now,
+      hostName: e.org_name,
+      guests: e.guests,
+      vibes: pub.vibes,
+      lobby: pub.lobby,
+    };
+  });
 }

@@ -7,6 +7,7 @@ import { Artwork } from "@/components/Artwork";
 import { Avatar, InstagramLink } from "@/components/Avatar";
 import { Backdrop, Equalizer, Wordmark } from "@/components/Brand";
 import { DjSpotlight } from "@/components/DjSpotlight";
+import { LobbyTheme } from "@/components/LobbyTheme";
 import { VibeChips } from "@/components/VibeChips";
 import { NowPlaying, SongCard } from "@/components/SongCard";
 import { ToastProvider, useToast } from "@/components/Toast";
@@ -118,6 +119,7 @@ function Room({ code, eventId }: { code: string; eventId: string }) {
   const rest = data.queue.slice(1);
 
   return (
+    <LobbyTheme lobby={data.event.lobby}>
     <main className="relative mx-auto min-h-dvh max-w-xl px-4 pb-28 pt-[max(0.75rem,env(safe-area-inset-top))]">
       <Backdrop />
       <header className="sticky top-0 z-20 -mx-4 flex items-center gap-3 bg-night/70 px-4 py-3 backdrop-blur-xl">
@@ -279,6 +281,7 @@ function Room({ code, eventId }: { code: string; eventId: string }) {
         </div>
       )}
     </main>
+    </LobbyTheme>
   );
 }
 

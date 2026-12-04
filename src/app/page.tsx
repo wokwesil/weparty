@@ -41,6 +41,9 @@ export default function Home() {
         </p>
         <div className="mt-8 w-full max-w-sm">
           <JoinByCode />
+          <Link href="/parties" className="tap mt-4 inline-block text-sm font-semibold text-white/80 underline-offset-4 hover:text-white hover:underline">
+            Looking for a party? See upcoming parties →
+          </Link>
         </div>
       </section>
 
@@ -73,6 +76,7 @@ export default function Home() {
       <footer className="mt-14 flex flex-col items-center gap-4">
         <PoweredBy />
         <nav className="flex gap-4 text-xs text-muted">
+          <Link href="/parties" className="tap hover:text-white">Upcoming parties</Link>
           <Link href="/support" className="tap hover:text-white">Help</Link>
           <Link href="/privacy" className="tap hover:text-white">Privacy</Link>
           <Link href="/terms" className="tap hover:text-white">Terms</Link>

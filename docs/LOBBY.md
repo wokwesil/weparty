@@ -1,0 +1,51 @@
+# Lobby looks + Upcoming Parties
+
+## Lobby look (host control room → "🎨 Lobby look")
+
+Hosts pick one of 7 designs for their party, then make it their own:
+
+| Design | Feel |
+| --- | --- |
+| Neon Night | The classic WE PARTY glow (default) |
+| Black Card | Black and gold, serif headlines. Posh nights |
+| Velvet Rose | Wine and blush pink. R&B nights |
+| Miami Sunset | Orange, coral, hot pink, crowd photo. Day parties |
+| Afro Heat | Green, gold, fire orange. Afrobeats/amapiano |
+| Block Party | Poster letters, red and lime, crowd photo |
+| Ice Out | Icy blue and silver |
+
+Customise: main colour (swatches or any colour), headline font (Party, Classy,
+Poster, Clean), background (glow, crowd photo, or the host's flyer blurred),
+party flyer upload, welcome message (160 chars), dress code.
+
+Every guest screen for the party (lobby/join, pick songs, live queue, replay)
+wears the look. The live queue picks up changes without a reload.
+
+How it works: `src/lib/lobby.ts` defines the themes. `LobbyTheme` overrides the
+app's colour and font CSS variables (`--color-pink`, `--color-night`,
+`--font-display`…) on a wrapper, so every existing button and card follows.
+Button text flips to dark on light accents (gold, white) so it stays readable.
+
+Stored in `events.settings.lobby`. The flyer is stored in `event_covers`
+(migration `0006_lobby`, runs automatically on the next production deploy),
+resized on the host's phone to max 1200px, max 1 MB, JPEG/PNG/WebP only.
+
+## Upcoming Parties (`/parties`)
+
+A public, posh-style page of parties whose owner switched on **List on
+Upcoming Parties** (off by default). Shows flyer (or a poster drawn in the
+party's design), date, time, venue, host account name, vibes, dress code and
+how many people joined. Never guests' names. Grouped into Happening now,
+Tonight, This week, Later, with filters. Times show in the visitor's own time
+zone.
+
+Rules: a party needs a date to be listed; only the owner/admin (not an
+invited DJ) can list or unlist; ended parties and parties that started more
+than 8 hours ago drop off automatically.
+
+Linked from the home page ("See upcoming parties") and the footer.
+
+## Tests
+
+- `tests/unit/lobby.test.ts`: cleaning host input, every theme complete, readable button text.
+- `tests/integration/lobby.test.ts`: look survives other settings saves, listing rules, flyer upload/remove, non-image flyers rejected.
