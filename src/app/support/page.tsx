@@ -76,10 +76,10 @@ export default function SupportPage() {
       </InfoSection>
 
       <InfoSection title="Install We Party">
-        <ul>
-          <li><b>iPhone (Safari)</b>: tap the Share button, then <b>Add to Home Screen</b>.</li>
-          <li><b>Android (Chrome)</b>: tap <b>Install</b> when asked, or open the ⋮ menu and choose <b>Install app</b>.</li>
-        </ul>
+        <p>
+          Save We Party to your home screen and open it like any other app. No app store needed.{" "}
+          <Link href="/get">See the steps for your phone</Link>.
+        </p>
       </InfoSection>
     </InfoPage>
   );
