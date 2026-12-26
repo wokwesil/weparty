@@ -4,7 +4,9 @@ import { Artwork } from "./Artwork";
 import { searchCatalog } from "@/lib/client-search";
 import { apiFetch, formatDuration } from "@/lib/client";
 import {
-  connectAppleMusic,
+  appleMusicErrorText,
+  disconnectAppleMusic,
+  getMusicKit,
   isAppleMusicAvailable,
   librarySongs,
   listMyPlaylists,
@@ -27,24 +29,35 @@ export function SongBrowser({
   lockedIds = [],
   lockedLabel = "Added",
   vibes,
+  appleFirst = false,
 }: {
   selected: Map<string, Song>;
   onToggle: (song: Song) => void;
   lockedIds?: string[];
   lockedLabel?: string;
   vibes?: VibeOptions;
+  /** Open on the person's own playlists instead of search, once Apple Music is set up. */
+  appleFirst?: boolean;
 }) {
+  const root = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<Mode>("search");
   const [appleAvailable, setAppleAvailable] = useState(false);
   useEffect(() => {
-    isAppleMusicAvailable().then(setAppleAvailable).catch(() => setAppleAvailable(false));
-  }, []);
+    isAppleMusicAvailable()
+      .then((ok) => {
+        setAppleAvailable(ok);
+        // Don't pull the search box away from someone who already started typing.
+        const typing = root.current?.contains(document.activeElement) || root.current?.querySelector("input")?.value;
+        if (ok && appleFirst && !typing) setMode("apple");
+      })
+      .catch(() => setAppleAvailable(false));
+  }, [appleFirst]);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div ref={root} className="flex flex-col gap-4">
       {appleAvailable && (
         <div className="grid grid-cols-2 gap-1 rounded-full bg-night-2 p-1 text-sm font-semibold" role="tablist">
-          {(["search", "apple"] as const).map((m) => (
+          {(appleFirst ? (["apple", "search"] as const) : (["search", "apple"] as const)).map((m) => (
             <button
               key={m}
               role="tab"
@@ -57,14 +70,17 @@ export function SongBrowser({
           ))}
         </div>
       )}
-      {mode === "search" ? (
-        vibes && vibes.tags.length > 0 ? (
+      {mode === "search" &&
+        (vibes && vibes.tags.length > 0 ? (
           <VibeSearchPane selected={selected} onToggle={onToggle} lockedIds={lockedIds} lockedLabel={lockedLabel} vibes={vibes} />
         ) : (
           <SearchPane selected={selected} onToggle={onToggle} lockedIds={lockedIds} lockedLabel={lockedLabel} />
-        )
-      ) : (
-        <ApplePane selected={selected} onToggle={onToggle} lockedIds={lockedIds} lockedLabel={lockedLabel} vibes={vibes} />
+        ))}
+      {/* Stays mounted so switching to search and back keeps your place. */}
+      {appleAvailable && (
+        <div hidden={mode !== "apple"}>
+          <ApplePane selected={selected} onToggle={onToggle} lockedIds={lockedIds} lockedLabel={lockedLabel} vibes={vibes} />
+        </div>
       )}
     </div>
   );
@@ -130,34 +146,77 @@ function SearchPane(props: Parameters<typeof SongBrowser>[0]) {
 }
 
 function ApplePane(props: Parameters<typeof SongBrowser>[0]) {
-  const [state, setState] = useState<"idle" | "connecting" | "ready" | "error">("idle");
+  const [state, setState] = useState<"loading" | "idle" | "connecting" | "ready" | "error">("loading");
   const [error, setError] = useState<string | null>(null);
   const [playlists, setPlaylists] = useState<LibraryPlaylist[]>([]);
   const [view, setView] = useState<{ title: string; songs: Song[] } | null>(null);
+  const [filter, setFilter] = useState("");
   const [loading, setLoading] = useState(false);
-  const mkRef = useRef<Awaited<ReturnType<typeof connectAppleMusic>> | null>(null);
+  const mkRef = useRef<Awaited<ReturnType<typeof getMusicKit>> | null>(null);
+
+  const showLibrary = async (mk: NonNullable<typeof mkRef.current>) => {
+    try {
+      setPlaylists(await listMyPlaylists(mk));
+      setState("ready");
+    } catch (e) {
+      // An old or refused sign-in: forget it so "Connect" starts fresh.
+      await disconnectAppleMusic(mk);
+      throw e;
+    }
+  };
+
+  // Load Apple's code before the tap. Safari blocks Apple's sign-in window unless it opens
+  // straight from the tap. If this phone is already signed in, go right to the playlists.
+  useEffect(() => {
+    let gone = false;
+    getMusicKit()
+      .then(async (mk) => {
+        if (gone) return;
+        mkRef.current = mk;
+        if (mk.isAuthorized) await showLibrary(mk);
+        else setState("idle");
+      })
+      .catch((e) => {
+        if (gone) return;
+        setError(appleMusicErrorText(e));
+        setState("error");
+      });
+    return () => {
+      gone = true;
+    };
+  }, []);
 
   const connect = async () => {
     setState("connecting");
     setError(null);
     try {
-      const mk = await connectAppleMusic();
+      const mk = mkRef.current ?? (await getMusicKit());
       mkRef.current = mk;
-      setPlaylists(await listMyPlaylists(mk));
-      setState("ready");
+      if (!mk.isAuthorized) await mk.authorize();
+      await showLibrary(mk);
     } catch (e) {
-      setError((e as Error).message || "Apple Music sign-in was cancelled.");
+      setError(appleMusicErrorText(e));
       setState("error");
     }
+  };
+
+  const disconnect = async () => {
+    if (mkRef.current) await disconnectAppleMusic(mkRef.current);
+    setPlaylists([]);
+    setView(null);
+    setError(null);
+    setState("idle");
   };
 
   const open = async (title: string, load: () => Promise<Song[]>) => {
     setLoading(true);
     setError(null);
     try {
-      setView({ title, songs: await load() });
-    } catch (e) {
-      setError((e as Error).message || "Couldn't load that from Apple Music.");
+      const songs = await load();
+      setFilter("");
+      setView({ title, songs });
+    } catch {
+      setError("Couldn't load that from Apple Music. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -166,10 +225,10 @@ function ApplePane(props: Parameters<typeof SongBrowser>[0]) {
   if (state !== "ready") {
     return (
       <div className="glass flex flex-col items-center gap-3 rounded-3xl p-6 text-center">
-        <p className="font-semibold">Pick from your own Apple Music library and playlists</p>
-        <p className="text-sm text-muted">You&apos;ll sign in on Apple&apos;s own screen. WeParty never sees your password and only reads your music.</p>
-        <button className="btn btn-primary" onClick={connect} disabled={state === "connecting"}>
-          {state === "connecting" ? "Connecting…" : "Connect Apple Music"}
+        <p className="font-semibold">Add songs straight from your playlists</p>
+        <p className="text-sm text-muted">Connect once, open a playlist and tap Add. You sign in on Apple&apos;s own screen, so WeParty never sees your password.</p>
+        <button className="btn btn-primary" onClick={connect} disabled={state === "connecting" || state === "loading"}>
+          {state === "loading" ? "Loading Apple Music…" : state === "connecting" ? "Connecting…" : "Connect Apple Music"}
         </button>
         {error && (
           <p className="text-sm text-rose-300">
@@ -182,17 +241,30 @@ function ApplePane(props: Parameters<typeof SongBrowser>[0]) {
 
   const mk = mkRef.current!;
   if (view) {
-    const shown = props.vibes?.only ? view.songs.filter((s) => songFitsAnyVibe(s, props.vibes!.tags.map((t) => t.id))) : view.songs;
-    const hidden = view.songs.length - shown.length;
+    const allowed = props.vibes?.only ? view.songs.filter((s) => songFitsAnyVibe(s, props.vibes!.tags.map((t) => t.id))) : view.songs;
+    const hidden = view.songs.length - allowed.length;
+    const words = filter.trim().toLowerCase();
+    const shown = words ? allowed.filter((s) => `${s.title} ${s.artist}`.toLowerCase().includes(words)) : allowed;
     return (
       <div className="flex flex-col gap-3">
-        <button className="self-start text-sm text-muted hover:text-white" onClick={() => setView(null)}>
-          ← Back to my library
+        <button className="tap self-start text-sm text-muted hover:text-white" onClick={() => setView(null)}>
+          ← Back to my playlists
         </button>
         <h3 className="font-display text-lg font-bold">{view.title}</h3>
         {view.songs.length === 0 && <p className="text-sm text-muted">No Apple Music catalog songs here.</p>}
         {hidden > 0 && <p className="text-sm text-muted">{hidden} {hidden === 1 ? "song isn't" : "songs aren't"} tonight&apos;s vibe, so {hidden === 1 ? "it's" : "they're"} hidden.</p>}
-        <SongList songs={shown} {...props} />
+        {allowed.length > 12 && (
+          <input
+            className="field"
+            type="search"
+            placeholder={`Find in ${view.title}`}
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+            aria-label="Find in this playlist"
+          />
+        )}
+        {words && shown.length === 0 && <p className="text-sm text-muted">Nothing here matches that.</p>}
+        <SongList songs={shown} {...props} label={`Songs in ${view.title}`} addText />
       </div>
     );
   }
@@ -200,20 +272,25 @@ function ApplePane(props: Parameters<typeof SongBrowser>[0]) {
     <div className="flex flex-col gap-2">
       {error && <p className="text-sm text-rose-300">{error}</p>}
       {loading && <p className="text-sm text-muted">Loading…</p>}
+      <p className="text-xs font-semibold tracking-widest text-muted uppercase">Your playlists</p>
+      {playlists.length === 0 && <p className="text-sm text-muted">No playlists found.</p>}
+      {playlists.map((p) => (
+        <button key={p.id} className="flex items-center gap-3 rounded-2xl p-2 text-left hover:bg-white/5" onClick={() => open(p.name, () => playlistSongs(mk, p.id))}>
+          <Artwork src={p.artworkUrl} size={44} />
+          <span className="min-w-0 flex-1 truncate font-medium">{p.name}</span>
+          <span aria-hidden className="text-muted">›</span>
+        </button>
+      ))}
+      <p className="mt-3 text-xs font-semibold tracking-widest text-muted uppercase">More from your library</p>
       <button className="glass rounded-2xl p-4 text-left font-semibold" onClick={() => open("Recently played", () => recentlyPlayed(mk))}>
         🕘 Recently played
       </button>
       <button className="glass rounded-2xl p-4 text-left font-semibold" onClick={() => open("Library songs", () => librarySongs(mk))}>
         🎵 All library songs
       </button>
-      <p className="mt-3 text-xs font-semibold tracking-widest text-muted uppercase">Your playlists</p>
-      {playlists.length === 0 && <p className="text-sm text-muted">No playlists found.</p>}
-      {playlists.map((p) => (
-        <button key={p.id} className="flex items-center gap-3 rounded-2xl p-2 text-left hover:bg-white/5" onClick={() => open(p.name, () => playlistSongs(mk, p.id))}>
-          <Artwork src={p.artworkUrl} size={44} />
-          <span className="truncate font-medium">{p.name}</span>
-        </button>
-      ))}
+      <button className="tap mt-2 self-center text-sm text-muted hover:text-white" onClick={disconnect}>
+        Disconnect Apple Music
+      </button>
     </div>
   );
 }
@@ -227,7 +304,8 @@ export function SongList({
   lockedIds = [],
   lockedLabel = "Added",
   label,
-}: Parameters<typeof SongBrowser>[0] & { songs: Song[]; label?: string }) {
+  addText = false,
+}: Parameters<typeof SongBrowser>[0] & { songs: Song[]; label?: string; /** Spell out "Add" instead of "+". */ addText?: boolean }) {
   const [playing, setPlaying] = useState<string | null>(null);
   useEffect(() => () => audio?.pause(), []);
   const preview = (s: Song) => {
@@ -283,12 +361,12 @@ export function SongList({
                 type="button"
                 onClick={() => !locked && onToggle(s)}
                 disabled={locked}
-                className={`grid h-11 min-w-11 place-items-center rounded-full px-2 text-sm font-bold transition ${
+                className={`grid h-11 min-w-11 shrink-0 place-items-center rounded-full ${addText ? "px-4" : "px-2"} text-sm font-bold transition ${
                   locked ? "text-xs text-muted" : isSel ? "bg-brand text-white" : "border border-line text-white/80"
                 }`}
                 aria-label={isSel ? `Remove ${s.title}` : `Add ${s.title}`}
               >
-                {locked ? lockedLabel : isSel ? "✓" : "+"}
+                {locked ? lockedLabel : isSel ? "✓" : addText ? "Add" : "+"}
               </button>
             </div>
           </li>

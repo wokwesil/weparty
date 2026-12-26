@@ -95,6 +95,27 @@ export async function connectAppleMusic() {
   return mk;
 }
 
+/** Forgets this phone's Apple Music sign-in (WeParty stores nothing about it on the server). */
+export async function disconnectAppleMusic(mk: MusicKitInstance) {
+  await mk.unauthorize().catch(() => {});
+}
+
+function statusOf(e: unknown): number | undefined {
+  const err = e as { status?: number; response?: { status?: number }; data?: { status?: number } } | null;
+  return err?.status ?? err?.response?.status ?? err?.data?.status;
+}
+
+/** Plain-English version of whatever MusicKit throws. */
+export function appleMusicErrorText(e: unknown) {
+  const code = `${(e as Error)?.name ?? ""} ${(e as { errorCode?: string })?.errorCode ?? ""} ${(e as Error)?.message ?? ""}`;
+  const status = statusOf(e);
+  if (status === 401 || status === 403 || /AUTHORIZATION_ERROR|ACCESS_DENIED|SUBSCRIPTION|Unauthorized|Forbidden/i.test(code)) {
+    return "Apple Music didn't open. You need an active Apple Music subscription on the Apple Account you signed in with.";
+  }
+  if (/connection|network|failed to fetch|load failed/i.test(code)) return "Couldn't reach Apple Music. Check your connection and try again.";
+  return "Apple Music didn't connect. Please try again.";
+}
+
 type Page<T> = { data?: T[]; next?: string };
 
 async function getAll<T>(mk: MusicKitInstance, path: string, max = 300): Promise<T[]> {
@@ -123,7 +144,12 @@ const toSongs = (items: AppleSongResource[]) =>
   items.filter((i) => !i.type || i.type.includes("song")).map(fromAppleResource).filter((s): s is Song => Boolean(s));
 
 export async function playlistSongs(mk: MusicKitInstance, playlistId: string) {
-  return toSongs(await getAll<AppleSongResource>(mk, `/v1/me/library/playlists/${encodeURIComponent(playlistId)}/tracks`, 300));
+  try {
+    return toSongs(await getAll<AppleSongResource>(mk, `/v1/me/library/playlists/${encodeURIComponent(playlistId)}/tracks`, 500));
+  } catch (e) {
+    if (statusOf(e) === 404) return []; // Apple answers "not found" for an empty playlist
+    throw e;
+  }
 }
 
 export async function librarySongs(mk: MusicKitInstance) {
