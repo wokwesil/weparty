@@ -2,14 +2,14 @@
 import { AnimatePresence, motion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Artwork } from "@/components/Artwork";
 import { Backdrop, Wordmark } from "@/components/Brand";
 import { SongBrowser, SongList } from "@/components/SongBrowser";
 import { ApiError, apiFetch } from "@/lib/client";
 import { trackStep } from "@/lib/device";
 import { hapticTap } from "@/lib/native";
-import type { Song } from "@/lib/types";
+import type { Song, TakenSong } from "@/lib/types";
 import { songFitsAnyVibe, vibeListText, type VibeTag } from "@/lib/vibes";
 
 const plural = (n: number, word = "song") => `${n} ${word}${n === 1 ? "" : "s"}`;
@@ -24,6 +24,7 @@ export function PickTracks({
   allowExplicit,
   approvalMode,
   partySongs,
+  taken = [],
   vibes = [],
   vibesOnly = false,
 }: {
@@ -36,6 +37,8 @@ export function PickTracks({
   allowExplicit: boolean;
   approvalMode: boolean;
   partySongs: Song[];
+  /** Once the party has started: songs other guests already picked. */
+  taken?: TakenSong[];
   vibes?: VibeTag[];
   vibesOnly?: boolean;
 }) {
@@ -56,6 +59,35 @@ export function PickTracks({
   useEffect(() => {
     router.prefetch(`/e/${code}/party`);
   }, [code, router]);
+
+  const [hearted, setHearted] = useState<Set<string>>(new Set());
+  const takenById = useMemo(
+    () => new Map(taken.map((t) => [t.appleId, { ...t, hearted: t.hearted || hearted.has(t.itemId) }])),
+    [taken, hearted],
+  );
+  // Someone else got there first while this guest was choosing: free up that slot.
+  useEffect(() => {
+    setSelected((prev) => {
+      const next = new Map([...prev].filter(([id]) => !takenById.has(id)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [takenById]);
+
+  const heart = async (t: TakenSong) => {
+    setError(null);
+    setHearted((prev) => new Set(prev).add(t.itemId));
+    hapticTap();
+    try {
+      await apiFetch(`/api/e/${code}/votes`, { method: "POST", json: { itemId: t.itemId, on: true } });
+    } catch (e) {
+      setHearted((prev) => {
+        const next = new Set(prev);
+        next.delete(t.itemId);
+        return next;
+      });
+      setError((e as Error).message);
+    }
+  };
 
   const toggle = (s: Song) => {
     setError(null);
@@ -99,6 +131,7 @@ export function PickTracks({
       const err = e as ApiError;
       setError(err.message);
       setBusy(false);
+      if (err.code === "already_picked") router.refresh();
     }
   };
 
@@ -174,12 +207,14 @@ export function PickTracks({
             onToggle={toggle}
             lockedIds={alreadyPicked}
             appleFirst
+            taken={takenById}
+            onHeart={heart}
             vibes={vibes.length ? { code, tags: vibes, only: vibesOnly } : undefined}
           />
           {partySongs.length > 0 && (
             <section className="mt-6">
-              <h2 className="mb-2 px-1 text-xs font-bold tracking-[0.3em] text-muted uppercase">Already at this party · tap to back one</h2>
-              <SongList songs={partySongs} selected={selected} onToggle={toggle} lockedIds={alreadyPicked} label="Songs already at this party" />
+              <h2 className="mb-2 px-1 text-xs font-bold tracking-[0.3em] text-muted uppercase">{taken.length > 0 ? "Already picked · heart one to push it up" : "Already at this party · tap to back one"}</h2>
+              <SongList songs={partySongs} selected={selected} onToggle={toggle} lockedIds={alreadyPicked} taken={takenById} onHeart={heart} label="Songs already at this party" />
             </section>
           )}
         </>

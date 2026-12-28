@@ -76,6 +76,12 @@ export type EventPublic = {
   lobby: LobbyPublic;
 };
 
+/** A song someone else already picked, shown in the song picker once the party has started. */
+export type TakenSong = { appleId: string; itemId: string; state: "queued" | "waiting" | "played"; hearted: boolean };
+
+/** "What do you want to hear more of?" Most-wanted vibe first. */
+export type VibeVoteResults = { results: { id: string; votes: number }[]; total: number };
+
 export type Shoutout = { id: number; message: string; createdAt: string };
 
 export type QueueSnapshot = {
@@ -87,12 +93,16 @@ export type QueueSnapshot = {
   /** Songs waiting for DJ approval (only sent to the host; guests see their own in "me"). */
   pending: SongView[];
   /** Latest DJ shoutout from the last 15 minutes, if any. */
+  /** null = the vote is off (or the party hasn't started). */
+  vibeVote: VibeVoteResults | null;
   shoutout: Shoutout | null;
   stats: { guests: number; songs: number; votes: number; played: number; pending: number };
   generatedAt: string;
 };
 
 export type GuestMe = PersonRef & {
+  /** The vibe this guest voted for. */
+  vibeVote?: string | null;
   songsSubmitted: number;
   votedIds: string[];
   mySongIds: string[];

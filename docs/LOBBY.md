@@ -57,9 +57,19 @@ link and Upcoming Parties both work early). Guest screens show a "Pre-party"
 banner with the start time and a countdown.
 
 The host's **Song lock** (Live queue tab, and DJ settings) now works for every
-party, not just DJ Mode, and goes up to 10. With it on, the first songs in
-line (up to 10) are locked in that order: hearts can't move them, they only
-reorder what comes after. So when the party starts, the opening playlist is
-already built. As each locked song plays, the next song slides into the lock.
+party, not just DJ Mode, and goes up to 10. With it on, the top songs in line
+(up to 10) are locked in that order: hearts can't move them, they only reorder
+what comes after. Before the start time only the host's own songs lock, so guest
+picks can still climb; the guest songs lock at the first queue change after it
+starts. As each locked song plays, the next song slides into the lock.
+
+### Same song, several guests
+
+- **Before the party:** each guest who picks a song counts once, and the more
+  guests who pick it, the higher it sits. Songs picked by 2+ guests skip the
+  one-person-can't-take-over fairness penalty. The host sees "5 requests".
+- **Once it starts** (start time passed, or the host played a song): a song
+  someone else picked shows "Already picked". Guests can heart it to push it
+  up, or pick a new one.
 
 Tests: `tests/integration/song-lock.test.ts`.
