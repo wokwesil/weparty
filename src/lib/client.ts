@@ -60,6 +60,31 @@ export async function resizeImage(file: File, size = 400): Promise<Blob> {
   }
 }
 
+/** Shrinks a flyer so its longest side is at most `max` px, keeping its shape. */
+export async function resizeImageFit(file: File, max = 1200): Promise<Blob> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error("Could not read that image."));
+      i.src = url;
+    });
+    const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+    for (const q of [0.85, 0.72, 0.6]) {
+      const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", q));
+      if (blob && blob.size <= 950_000) return blob;
+    }
+    throw new Error("That image is too detailed to upload. Try a smaller one.");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export function formatDuration(ms: number | null) {
   if (!ms) return "";
   const s = Math.round(ms / 1000);

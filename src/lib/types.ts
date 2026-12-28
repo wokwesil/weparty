@@ -1,4 +1,5 @@
 /** Shared types used by both the server and the browser. */
+import type { LobbyPublic } from "./lobby";
 
 export type Song = {
   appleId: string;
@@ -71,6 +72,8 @@ export type EventPublic = {
   vibes: { id: string; label: string; emoji: string }[];
   /** Guests can only request songs that fit one of tonight's vibes. */
   vibesOnly: boolean;
+  /** The party lobby's look: theme, colours, background, welcome message (see src/lib/lobby.ts). */
+  lobby: LobbyPublic;
 };
 
 export type Shoutout = { id: number; message: string; createdAt: string };

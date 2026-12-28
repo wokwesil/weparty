@@ -60,6 +60,9 @@ export default async function EventWelcome({ params, searchParams }: Props) {
       vibes={pub.vibes}
       maxPicks={pub.maxPicks}
       invitedBy={sharer ? { code: String(from), instagram: sharer.instagram } : null}
+      lobby={pub.lobby}
+      startsAt={pub.startsAt}
+      lockCount={pub.lockCount}
     />
   );
 }
