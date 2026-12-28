@@ -424,6 +424,7 @@ function HostAdd({ eventId, existing, onAdded }: { eventId: string; existing: st
       selected={sel}
       lockedIds={[...existing, ...added]}
       lockedLabel="In queue"
+      appleFirst
       onToggle={async (song) => {
         try {
           await apiFetch(`/api/host/events/${eventId}/songs`, { method: "POST", json: { song } });

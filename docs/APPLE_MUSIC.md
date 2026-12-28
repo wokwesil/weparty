@@ -41,6 +41,19 @@ guest's library, and the host's sign-in only the host's.
 6. Redeploy. `/api/health` should now say `"appleMusic":true`, and guests see a
    "My Apple Music" tab when picking songs.
 
+## Adding songs from your own playlists
+
+Once the key is in, guests (pick screen) and hosts (add songs in the control room)
+land on **My Apple Music** first: connect once, open a playlist, tap **Add** on each
+song. Guests stop at the party's song limit (15 by default) and send them all at once.
+The phone stays signed in for next time. "Search all music" is one tap away for anyone
+without Apple Music. Up to 200 playlists and 500 songs per playlist are shown. This
+works on the website, not inside the iPhone/Android app shells.
+
+`tests/e2e/apple-playlists.mjs` tests this with a fake Apple Music. Start the app with
+`WEPARTY_TEST_CATALOG=1` and a throwaway `APPLE_*` key (see HOST_PLAYER.md). It has not been
+tested with a real Apple Music account yet.
+
 ## Limits (from Apple's official API)
 
 - Library playlists created through the API are private to that person's

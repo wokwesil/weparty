@@ -71,9 +71,7 @@ export function PickTracks({
       const next = new Map(prev);
       if (next.has(s.appleId)) next.delete(s.appleId);
       else if (next.size >= remaining) {
-        setError(
-          remaining === 1 ? "You can add 1 more song. Tap a picked song to swap it." : `You can pick up to ${remaining} more songs.`,
-        );
+        setError(`That's your limit of ${maxPicks} songs. Tap a picked song to swap it.`);
         return prev;
       } else {
         next.set(s.appleId, s);
@@ -175,6 +173,7 @@ export function PickTracks({
             selected={selected}
             onToggle={toggle}
             lockedIds={alreadyPicked}
+            appleFirst
             vibes={vibes.length ? { code, tags: vibes, only: vibesOnly } : undefined}
           />
           {partySongs.length > 0 && (
@@ -219,6 +218,11 @@ export function PickTracks({
                 </motion.ul>
               )}
             </AnimatePresence>
+            {count > 0 && (
+              <p className="mb-2 px-1 text-xs font-semibold text-muted" role="status">
+                {already + count} picked · up to {maxPicks}
+              </p>
+            )}
             {error && <p className="mb-2 px-1 text-sm text-rose-300" role="alert">{error}</p>}
             <div className="flex items-center gap-3">
               <button
