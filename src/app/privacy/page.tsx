@@ -83,6 +83,10 @@ export default function PrivacyPage() {
             and whether you are on the site right now. This is linked to a random id your browser keeps and, if you joined a
             party, to your guest profile. Only the We Party team can see it. Page-by-page history is deleted after 180 days.
           </li>
+          <li>
+            If you share a party from your phone, your link carries a short code so we can see how many friends opened it and joined.
+            The person who opens it sees your Instagram name on the welcome screen.
+          </li>
           <li>Our hosting provider keeps standard server logs (such as IP address, browser type and pages requested) for security.</li>
           <li>
             Your device remembers small settings, such as whether you closed the &quot;Install We Party&quot; tip. These stay on your

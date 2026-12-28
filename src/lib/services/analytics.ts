@@ -1,5 +1,6 @@
 import "server-only";
 import { sql } from "../db";
+import { getQuietParties, getShareStats } from "./shares";
 
 /**
  * Site analytics for the owner dashboard (/admin).
@@ -12,6 +13,8 @@ import { sql } from "../db";
 export const LIVE_SECONDS = 70;
 /** A new "visit" starts after this many minutes away. */
 const SESSION_GAP_MINUTES = 30;
+/** How many people the dashboard lists by name. */
+const RECENT_LIMIT = 300;
 /** Page views older than this are deleted (visitor summaries are kept). */
 const KEEP_DAYS = 180;
 
@@ -217,7 +220,7 @@ export async function getDashboard(tzInput: string | null) {
     ${personSelect}
     where v.last_seen_at > now() - make_interval(secs => ${LIVE_SECONDS})
     order by v.last_seen_at desc limit 200`;
-  const recentRows = await sql<PersonRow[]>`${personSelect} order by v.last_seen_at desc limit 60`;
+  const recentRows = await sql<PersonRow[]>`${personSelect} order by v.last_seen_at desc limit ${RECENT_LIMIT}`;
 
   const [totals] = await sql<
     {
@@ -321,6 +324,17 @@ export async function getDashboard(tzInput: string | null) {
            (select count(*)::int from guests) as guests,
            (select count(*)::int from queue_items) as songs`;
 
+  // One person can use a few phones or browsers, so hosts are counted by account
+  // and guests by Instagram. Everyone else is someone who only looked around.
+  const [kinds] = await sql<{ hosts: number; guests: number; visitors: number }[]>`
+    select count(distinct v.host_id)::int as hosts,
+           count(distinct g.instagram_username) filter (where v.host_id is null)::int as guests,
+           count(*) filter (where v.host_id is null and g.id is null)::int as visitors
+    from site_visitors v left join guests g on g.id = v.guest_id
+    where v.last_seen_at >= now() - interval '30 days'`;
+
+  const [shares, quietParties] = [await getShareStats(), await getQuietParties()];
+
   return {
     generatedAt: new Date().toISOString(),
     timeZone: tz,
@@ -338,6 +352,9 @@ export async function getDashboard(tzInput: string | null) {
       returning7d: totals.returning_7d,
     },
     platform,
+    kinds,
+    shares,
+    quietParties,
     live: liveRows.map(toPerson),
     recent: recentRows.map(toPerson),
     daily: [...daily],

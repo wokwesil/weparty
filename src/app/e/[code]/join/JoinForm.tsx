@@ -23,6 +23,7 @@ export function JoinForm({
   submissionsOpen,
   vibes = [],
   maxPicks,
+  invitedBy = null,
 }: {
   code: string;
   eventName: string;
@@ -31,6 +32,8 @@ export function JoinForm({
   submissionsOpen: boolean;
   vibes?: EventPublic["vibes"];
   maxPicks: number;
+  /** The guest whose QR code or link brought this person here. */
+  invitedBy?: { code: string; instagram: string } | null;
 }) {
   const router = useRouter();
   const [saved, setSaved] = useState<SavedProfile | null>(null);
@@ -42,16 +45,18 @@ export function JoinForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const from = invitedBy?.code;
 
   useEffect(() => {
     trackStep(code, "scanned");
+    if (from) apiFetch(`/api/e/${code}/share`, { method: "POST", json: { kind: "scan", from } }).catch(() => {});
     const p = getSavedProfile();
     if (p) {
       setSaved(p);
       setUseSaved(true);
     }
     // (No prefetch of the pick page here: before joining it would cache a redirect back to this screen.)
-  }, [code]);
+  }, [code, from]);
 
   const pickPhoto = async (file: File | undefined) => {
     if (!file) return;
@@ -74,7 +79,7 @@ export function JoinForm({
     try {
       const res = await apiFetch<{ guest: { instagram: string; displayName: string } }>(`/api/e/${code}/join`, {
         method: "POST",
-        json: { displayName: profile.displayName, instagram: profile.instagram },
+        json: { displayName: profile.displayName, instagram: profile.instagram, from },
       });
       trackStep(code, "profile");
       if (profile.photo) {
@@ -118,7 +123,7 @@ export function JoinForm({
       </header>
 
       <section className="mt-6">
-        <p className="text-[11px] font-semibold tracking-[0.35em] text-muted uppercase">You&apos;re invited to</p>
+        <p className="text-[11px] font-semibold tracking-[0.35em] text-muted uppercase">{invitedBy ? <><span className="normal-case">@{invitedBy.instagram}</span> invited you to</> : <>You&apos;re invited to</>}</p>
         <h1 className="mt-1 font-display text-3xl font-black leading-tight">{eventName}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
         {dj && (

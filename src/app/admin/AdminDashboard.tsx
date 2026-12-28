@@ -117,9 +117,15 @@ function Body({ data, now }: { data: Dashboard; now: number }) {
         <Kpi label="All-time visitors" value={t.visitorsAll} />
       </section>
 
+      {data.quietParties.length > 0 && <QuietParties parties={data.quietParties} now={now} />}
+
       <section className="mt-6 grid gap-6 lg:grid-cols-[1.4fr_1fr]">
         <LiveList people={data.live} now={now} />
         <Parties parties={data.parties} />
+      </section>
+
+      <section className="mt-6">
+        <Recent people={data.recent} kinds={data.kinds} now={now} />
       </section>
 
       <section className="mt-6 grid gap-6 lg:grid-cols-2">
@@ -147,15 +153,22 @@ function Body({ data, now }: { data: Dashboard; now: number }) {
         </Panel>
       </section>
 
+      <section className="mt-6 grid gap-6 lg:grid-cols-2">
+        <Sharing shares={data.shares} />
+        <Panel title="Bringing the most friends" note={`${data.shares.days} days`}>
+          {data.shares.sharers.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted">Nobody has brought a friend in yet. Names show up here once someone joins from a guest&apos;s QR code.</p>
+          ) : (
+            <Ranked rows={data.shares.sharers.map((s) => ({ label: `@${s.instagram}`, count: s.friends }))} />
+          )}
+        </Panel>
+      </section>
+
       <section className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <Panel title="Top pages" note="7 days"><Ranked rows={data.topPages} /></Panel>
         <Panel title="Where they came from" note="30 days"><Ranked rows={data.referrers} /></Panel>
         <Panel title="Locations" note="30 days"><Ranked rows={data.places} /></Panel>
         <Panel title="Devices" note="30 days"><Ranked rows={data.devices} /></Panel>
-      </section>
-
-      <section className="mt-6">
-        <Recent people={data.recent} now={now} />
       </section>
 
       <section className="mt-6 glass rounded-3xl p-5">
@@ -332,6 +345,55 @@ function LiveList({ people, now }: { people: Person[]; now: number }) {
   );
 }
 
+/** Parties nobody joined. The host probably got stuck sharing the QR code, so make it easy to reach out. */
+function QuietParties({ parties, now }: { parties: Dashboard["quietParties"]; now: number }) {
+  return (
+    <section className="mt-6 rounded-3xl border border-amber-400/40 bg-amber-500/10 p-5" aria-labelledby="quiet-title">
+      <h2 id="quiet-title" className="text-lg font-bold text-amber-100">
+        {parties.length === 1 ? "1 party has no guests yet" : `${fmt(parties.length)} parties have no guests yet`}
+      </h2>
+      <p className="mt-1 text-sm text-muted">These hosts may need help getting people in. The email opens ready to send, with their party link in it.</p>
+      <ul className="mt-4 flex flex-col gap-2">
+        {parties.map((p) => (
+          <li key={p.code} className="flex flex-wrap items-center gap-3 rounded-2xl bg-white/5 p-3">
+            <div className="min-w-0 flex-1 basis-48">
+              <p className="truncate font-semibold">{p.name}</p>
+              <p className="truncate text-xs text-muted">{p.host} · {p.email} · made {ago(p.createdAt, now)}</p>
+            </div>
+            <a className="btn btn-primary min-h-11 px-4 text-sm" href={helpEmail(p)}>Email a tip</a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function helpEmail(p: Dashboard["quietParties"][number]) {
+  const link = `${window.location.origin}/e/${p.code}`;
+  const body = [
+    `Hey ${p.host},`,
+    `Thanks for trying We Party for "${p.name}". I saw nobody has joined yet, so here's the quick way to get people in:`,
+    `1. Text your friends this link: ${link}\n2. Or sign in at ${window.location.origin}/host, open your party and tap "QR poster" so people can scan it.`,
+    "They don't need to download anything. If something didn't work, reply and tell me. I want to fix it.",
+  ].join("\n\n");
+  return `mailto:${encodeURIComponent(p.email)}?subject=${encodeURIComponent(`Getting people into ${p.name}`)}&body=${encodeURIComponent(body)}`;
+}
+
+function Sharing({ shares }: { shares: Dashboard["shares"] }) {
+  const steps = [
+    { label: "Shared", count: shares.shared },
+    { label: "Scanned or opened", count: shares.scanned },
+    { label: "Joined", count: shares.joined },
+    { label: "Picked songs", count: shares.picked },
+  ];
+  return (
+    <Panel title="Guests sharing their QR" note={`${shares.days} days`}>
+      <Ranked rows={steps} />
+      <p className="mt-3 text-xs text-muted">Shared counts each time a guest opens their QR code or sends their link. One share can bring in several friends.</p>
+    </Panel>
+  );
+}
+
 function Parties({ parties }: { parties: Dashboard["parties"] }) {
   return (
     <Panel title="Parties" note="Live and recent">
@@ -430,57 +492,82 @@ function Ranked({ rows }: { rows: { label: string; count: number }[] }) {
   );
 }
 
-function Recent({ people, now }: { people: Person[]; now: number }) {
+type KindFilter = "all" | Person["kind"];
+
+/** Everyone who used We Party lately: name, guest or host, where they are and how they got here. */
+function Recent({ people, kinds, now }: { people: Person[]; kinds: Dashboard["kinds"]; now: number }) {
   const [q, setQ] = useState("");
+  const [kind, setKind] = useState<KindFilter>("all");
   const list = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    if (!s) return people;
-    return people.filter((p) => [p.who, p.instagram, p.place, p.party, p.referrer].some((v) => v?.toLowerCase().includes(s)));
-  }, [people, q]);
+    const s = q.trim().toLowerCase().replace(/^@/, "");
+    return people.filter(
+      (p) => (kind === "all" || p.kind === kind) && (!s || [p.who, p.instagram, p.place, p.party, p.referrer].some((v) => v?.toLowerCase().includes(s))),
+    );
+  }, [people, q, kind]);
+  const tabs: [KindFilter, string, number | null][] = [
+    ["all", "Everyone", null],
+    ["guest", "Guests", kinds.guests],
+    ["host", "Hosts", kinds.hosts],
+    ["visitor", "Just visited", kinds.visitors],
+  ];
   return (
-    <Panel title="Recent visitors" note="Latest 60">
-      <input
-        className="field mb-3 w-full sm:max-w-xs"
-        placeholder="Search name, place, party…"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        aria-label="Search recent visitors"
-      />
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[720px] text-left text-sm">
-          <thead className="text-xs text-muted">
-            <tr>
-              <th className="py-2 pr-3 font-semibold">Who</th>
-              <th className="py-2 pr-3 font-semibold">Last page</th>
-              <th className="py-2 pr-3 font-semibold">Location</th>
-              <th className="py-2 pr-3 font-semibold">Device</th>
-              <th className="py-2 pr-3 font-semibold">Came from</th>
-              <th className="py-2 pr-3 text-right font-semibold">Visits</th>
-              <th className="py-2 text-right font-semibold">Last seen</th>
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((p) => (
-              <tr key={p.visitorId} className="border-t border-white/5">
-                <td className="py-2 pr-3">
-                  <span className="flex items-center gap-2">
-                    {p.live && <span className="h-2 w-2 shrink-0 rounded-full bg-lime" title="On the site now" />}
-                    <span className="truncate font-semibold">{p.who}</span>
-                    <KindBadge kind={p.kind} />
-                  </span>
-                </td>
-                <td className="py-2 pr-3 text-muted">{[pageLabel(p.path), p.party].filter(Boolean).join(" · ")}</td>
-                <td className="py-2 pr-3 text-muted">{p.place ?? "—"}</td>
-                <td className="py-2 pr-3 text-muted">{[p.device, p.browser].filter(Boolean).join(" · ") || "—"}</td>
-                <td className="py-2 pr-3 text-muted">{p.referrer ?? "Direct / QR"}</td>
-                <td className="py-2 pr-3 text-right tabular-nums">{fmt(p.visits)}</td>
-                <td className="py-2 text-right text-muted">{p.live ? <span className="text-lime">now</span> : ago(p.lastSeenAt, now)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {list.length === 0 && <p className="py-4 text-center text-sm text-muted">No visitors match.</p>}
+    <Panel title="People" note="Numbers are for 30 days">
+      <div className="flex flex-wrap items-center gap-2">
+        {tabs.map(([k, label, n]) => (
+          <button
+            key={k}
+            type="button"
+            aria-pressed={kind === k}
+            onClick={() => setKind(k)}
+            className={`min-h-11 rounded-full px-4 text-sm font-semibold ${kind === k ? "bg-white text-night" : "bg-white/5 text-muted hover:text-white"}`}
+          >
+            {label}
+            {n !== null && <span className="ml-1.5 tabular-nums">{fmt(n)}</span>}
+          </button>
+        ))}
+        <input
+          className="field w-full sm:ml-auto sm:max-w-xs"
+          placeholder="Search name, place, party"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          aria-label="Search people"
+        />
       </div>
+      {kind === "visitor" && <p className="mt-3 text-xs text-muted">These people looked around but didn&apos;t join a party or sign up, so there&apos;s no name for them.</p>}
+      <ul className="mt-3 max-h-[34rem] overflow-y-auto pr-1">
+        {list.map((p) => (
+          <li key={p.visitorId} className="flex items-start gap-3 border-t border-white/5 py-3 first:border-t-0">
+            <Initial name={p.who} kind={p.kind} />
+            <div className="min-w-0 flex-1 sm:grid sm:grid-cols-[1.1fr_1fr_1fr] sm:gap-4">
+              <div className="min-w-0">
+                <p className="flex flex-wrap items-center gap-x-2">
+                  <span className="truncate font-semibold">{p.who}</span>
+                  <KindBadge kind={p.kind} />
+                </p>
+                {p.instagram && (
+                  <a href={`https://instagram.com/${p.instagram}`} target="_blank" rel="noreferrer" className="text-sm text-pink">
+                    @{p.instagram}
+                  </a>
+                )}
+              </div>
+              <div className="min-w-0 text-sm">
+                <p className="truncate">{p.place ?? "Location unknown"}</p>
+                <p className="truncate text-xs text-muted">{[p.device, p.browser].filter(Boolean).join(" · ")}</p>
+              </div>
+              <div className="min-w-0 text-sm">
+                <p className="truncate">{p.party ?? pageLabel(p.path)}</p>
+                <p className="truncate text-xs text-muted">Came from {p.referrer ?? "a direct link or QR"}</p>
+              </div>
+            </div>
+            <p className="shrink-0 text-right text-xs text-muted">
+              {p.live ? <span className="font-semibold text-lime">On now</span> : ago(p.lastSeenAt, now)}
+              <br />
+              {fmt(p.visits)} {p.visits === 1 ? "visit" : "visits"}
+            </p>
+          </li>
+        ))}
+      </ul>
+      {list.length === 0 && <p className="py-6 text-center text-sm text-muted">Nobody matches that.</p>}
     </Panel>
   );
 }

@@ -8,6 +8,7 @@ import { Avatar, InstagramLink } from "@/components/Avatar";
 import { Backdrop, Equalizer, Wordmark } from "@/components/Brand";
 import { DjSpotlight } from "@/components/DjSpotlight";
 import { VibeChips } from "@/components/VibeChips";
+import { ShareParty } from "@/components/ShareParty";
 import { NowPlaying, SongCard } from "@/components/SongCard";
 import { ToastProvider, useToast } from "@/components/Toast";
 import { apiFetch, resizeImage } from "@/lib/client";
@@ -129,6 +130,7 @@ function Room({ code, eventId }: { code: string; eventId: string }) {
             {data.stats.guests} here · {data.stats.votes} hearts
           </p>
         </div>
+        {data.me && !ended && <ShareParty code={code} eventName={data.event.name} instagram={data.me.instagram} />}
         {data.me && (
           <button onClick={() => setTab("me")} aria-label="My profile" className="tap">
             <Avatar person={data.me} size={34} ring />
