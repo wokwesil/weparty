@@ -3,8 +3,9 @@ import { useEffect, useState } from "react";
 
 /**
  * Pre-party banner: before the party's start time, guests can already join
- * and add songs, so the playlist is built when the party starts. With a song
- * lock on, the first songs in line (up to 10) lock in as the opening set.
+ * and add songs, so the playlist is built when the party starts. The more
+ * people pick a song, the higher it sits. With a song lock on, the top songs
+ * (up to 10) lock in as the opening set once the party starts.
  * Shown only in the browser (it needs the guest's own clock and time zone).
  */
 export function PreParty({ startsAt, lockCount, className = "" }: { startsAt: string | null; lockCount: number; className?: string }) {
@@ -22,11 +23,11 @@ export function PreParty({ startsAt, lockCount, className = "" }: { startsAt: st
     <div className={`rounded-2xl bg-[linear-gradient(120deg,color-mix(in_oklab,var(--color-pink)_22%,transparent),color-mix(in_oklab,var(--color-violet)_22%,transparent))] px-4 py-3 ring-1 ring-white/15 ${className}`}>
       <p className="text-[11px] font-black tracking-[0.3em] text-lime uppercase">Pre-party · starts {when} · {countdown(start.getTime() - now)}</p>
       <p className="mt-1 text-sm">
-        Add your songs now so the playlist is ready when the party starts.
+        Add your songs now. The more people pick a song, the higher it goes.
         {lockCount > 0 && (
           <>
             {" "}
-            <strong>The first {lockCount} in line lock in as the opening playlist</strong>, so get yours in early.
+            <strong>The top {lockCount} lock in as the opening playlist</strong> when the party starts.
           </>
         )}
       </p>

@@ -74,6 +74,15 @@ describe("rankQueue", () => {
     expect(ids(r)).toEqual(["a", "b"]);
   });
 
+  it("puts the song the most guests picked on top, even if it was someone's last pick", () => {
+    const r = rankQueue([
+      item("a1", "alice", 1), item("a2", "alice", 2), item("a3", "alice", 3),
+      item("hit", "alice", 4, 0, { requests: 5 }),
+      item("b1", "bob", 5), item("two", "bob", 6, 0, { requests: 2 }),
+    ], { playedByGuest: { alice: 3 } });
+    expect(ids(r).slice(0, 2)).toEqual(["hit", "two"]);
+  });
+
   it("is deterministic", () => {
     const items = Array.from({ length: 40 }, (_, i) => item(`s${i}`, `g${i % 7}`, i, (i * 7) % 5));
     expect(ids(rankQueue(items))).toEqual(ids(rankQueue([...items].reverse())));

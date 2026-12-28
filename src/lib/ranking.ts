@@ -13,6 +13,9 @@
  *     plus how many of their own songs are ahead of this one. So everybody's
  *     first song competes against everybody else's first song, which stops one
  *     person from filling the top of the queue.
+ *     A song that two or more guests picked belongs to the crowd, not to one
+ *     person: it never gets the fairness penalty and never uses up a turn. So
+ *     the more people who pick a song, the higher it sits.
  *  3. Higher score plays sooner. Ties go to whoever submitted first.
  *  4. If "no back-to-back" is on, we avoid playing two songs from the same
  *     person in a row when someone else's song is close behind.
@@ -48,6 +51,8 @@ export type PartySettings = {
   vibes: string[];
   /** Only take guest requests that fit one of tonight's vibes (only matters when vibes are picked). */
   vibesOnly: boolean;
+  /** Guests vote on "What do you want to hear more of?" during the party. The host turns it on and off. */
+  vibeVote: boolean;
   /**
    * Host's price per vibe, in cents. Saved for later only: WeParty is free, so
    * guests are never charged and never see these. Hosts only see the price
@@ -78,6 +83,7 @@ export const DEFAULT_SETTINGS: PartySettings = {
   djInstagram: "",
   vibes: [],
   vibesOnly: true,
+  vibeVote: false,
   vibePrices: {},
   lobby: DEFAULT_LOBBY,
 };
@@ -112,6 +118,7 @@ export function normalizeSettings(raw: unknown): PartySettings {
     djInstagram: /^[a-z0-9._]{1,30}$/.test(ig) ? ig : "",
     vibes: cleanVibeIds(s.vibes),
     vibesOnly: bool("vibesOnly"),
+    vibeVote: bool("vibeVote"),
     vibePrices: cleanVibePrices(s.vibePrices),
     lobby: cleanLobby(s.lobby),
   };
@@ -135,6 +142,9 @@ export type RankedItem<T extends RankInput = RankInput> = T & {
 };
 
 const HOST_KEY = "__host__";
+
+/** Whose turn a song uses. Host songs and songs several guests picked are nobody's turn. */
+const ownerOf = (i: RankInput) => (i.requests > 1 ? null : i.submittedBy);
 
 export function rankQueue<T extends RankInput>(
   items: T[],
@@ -160,7 +170,7 @@ export function rankQueue<T extends RankInput>(
   // Turn numbers per requester.
   const byGuest = new Map<string, T[]>();
   for (const it of free) {
-    const key = it.submittedBy ?? HOST_KEY;
+    const key = ownerOf(it) ?? HOST_KEY;
     const list = byGuest.get(key) ?? [];
     list.push(it);
     byGuest.set(key, list);
@@ -184,20 +194,20 @@ export function rankQueue<T extends RankInput>(
   // Avoid back-to-back songs from the same person where possible.
   if (settings.noBackToBack) {
     let prev: string | null =
-      pinned.length > 0 ? pinned[pinned.length - 1].submittedBy : opts.nowPlayingBy ?? null;
+      pinned.length > 0 ? ownerOf(pinned[pinned.length - 1]) : opts.nowPlayingBy ?? null;
     for (let i = 0; i < scored.length; i++) {
-      const who = scored[i].it.submittedBy;
+      const who = ownerOf(scored[i].it);
       if (prev && who === prev) {
         const limit = Math.min(scored.length, i + 1 + settings.backToBackLookahead);
         for (let j = i + 1; j < limit; j++) {
-          if (scored[j].it.submittedBy !== prev) {
+          if (ownerOf(scored[j].it) !== prev) {
             const [moved] = scored.splice(j, 1);
             scored.splice(i, 0, moved);
             break;
           }
         }
       }
-      prev = scored[i].it.submittedBy;
+      prev = ownerOf(scored[i].it);
     }
   }
 

@@ -22,6 +22,12 @@ artists for its starter crate). Apple has no reliable "era", so Old School Hip H
 same genre; the difference is the crate. Songs with no genre from Apple are allowed (the DJ can still decline).
 Crates are built from a few seed searches (rotated daily) that go through the shared search cache, so Apple is asked rarely.
 
+## Vibe vote ("What do you want to hear more of?")
+Host switch at the top of the Live queue / DJ Booth tab, off by default. While it's on, guests in the party vote for
+one vibe out of the whole list (not just tonight's) and can change it. It never shows before the party's start time.
+The host sees live results. Turning it off hides it; turning it on again starts a fresh vote. It's a signal for the DJ
+only: it doesn't reorder the queue. Table `vibe_votes` (migration `0008_vibe_votes`), test in `song-lock.test.ts`.
+
 ## Pricing per vibe (saved only, never charged)
 WeParty is free for now. With `FEATURE_VIBE_PRICING=1` in Vercel, hosts see a price box next to each picked vibe.
 Prices are stored in the event settings (`vibePrices`, cents, max $50) but **guests never see them and nobody is

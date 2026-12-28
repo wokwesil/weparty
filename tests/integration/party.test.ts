@@ -95,8 +95,9 @@ d("party flow (database)", () => {
     expect(s1.requester!.instagram).toBe("alice.party");
     expect(s1.alsoRequestedBy.map((p) => p.instagram)).toEqual(["cara"]);
 
-    // fairness: the first 4 songs come from 4 different people
-    const firstFour = snap.queue.slice(0, 4).map((s) => s.requester!.id);
+    // the 2 songs picked by two people lead; then fairness: the next 4 come from 4 different people
+    expect(snap.queue.slice(0, 2).map((s) => s.appleSongId).sort()).toEqual(["test-1", "test-2"]);
+    const firstFour = snap.queue.slice(2, 6).map((s) => s.requester!.id);
     expect(new Set(firstFour).size).toBe(4);
 
     // voting

@@ -9,6 +9,7 @@ import { Wordmark } from "@/components/Brand";
 import { HostPlayer } from "./HostPlayer";
 import { shareLink } from "@/lib/native";
 import { Requester } from "@/components/SongCard";
+import { VibeVoteHost } from "@/components/VibeVote";
 import { SongBrowser } from "@/components/SongBrowser";
 import { StatusPill } from "@/components/StatusPill";
 import { ToastProvider, useToast } from "@/components/Toast";
@@ -160,6 +161,9 @@ function Room({ eventId, code, joinUrl, initial }: { eventId: string; code: stri
         ))}
       </nav>
 
+      {panel === "queue" && !ended && (
+        <VibeVoteHost eventId={eventId} on={data.settings.vibeVote} vote={s.vibeVote} onSaved={refresh} />
+      )}
       {panel === "queue" && dj && (
         <DjBooth eventId={eventId} s={s} settings={data.settings} busy={busy} act={act} onStatus={(a) => status(a)} />
       )}
@@ -213,7 +217,7 @@ function Room({ eventId, code, joinUrl, initial }: { eventId: string; code: stri
                 </motion.ul>
               )}
               <p className="mt-3 text-xs text-muted">
-                📌 Moving a song locks the songs above it in your order. Everything below stays crowd-ranked. Score = hearts + extra requests − fairness × the requester&apos;s turn.
+                📌 Moving a song locks the songs above it in your order. Everything below stays crowd-ranked. Score = hearts + extra requests − fairness × the requester&apos;s turn. Songs picked by more than one guest skip the fairness part, so they rise to the top.
               </p>
             </section>
             {data.hidden.length > 0 && (
@@ -730,8 +734,8 @@ function SongLock({ eventId, lockCount, queued, onSaved }: { eventId: string; lo
       </div>
       <p className="mt-1 text-xs text-muted">
         {lockCount > 0
-          ? `The first ${lockCount} songs in line play in that order, whoever added them, and hearts can't move them${queued < lockCount ? ` (${queued} of ${lockCount} in line so far)` : ""}. As each one plays, the next song slides into the lock.`
-          : "Turn this on before the party: guests who scan early add songs, and the first ones in line (up to 10) lock in as your opening playlist. You can add songs too."}
+          ? `The first ${lockCount} songs in line play in that order, whoever added them, and hearts can't move them${queued < lockCount ? ` (${queued} of ${lockCount} in line so far)` : ""}. As each one plays, the next song slides into the lock. Before the start time only your own songs lock, so the most-picked guest songs can climb.`
+          : "Turn this on before the party: guests who scan early add songs, the most-picked ones rise to the top, and the top songs (up to 10) lock in as your opening playlist when it starts. You can add songs too."}
       </p>
     </div>
   );

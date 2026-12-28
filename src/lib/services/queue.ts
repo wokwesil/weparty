@@ -7,9 +7,10 @@ import { normalizeSettings, rankQueue } from "../ranking";
 import { notifyEventChanged } from "../realtime";
 import type { PersonRef, QueueSnapshot, Shoutout, Song, SongView } from "../types";
 import { songFitsAnyVibe, vibeListText, vibeTags } from "../vibes";
-import { effectiveApproval, effectiveLock, getEventById, logEvent, toPublicEvent, type EventRow } from "./events";
+import { effectiveApproval, effectiveLock, getEventById, isPreParty, logEvent, partyStarted, toPublicEvent, type EventRow } from "./events";
 import { avatarUrl, type GuestRow } from "./guests";
 import { requireEventRole } from "./hosts";
+import { vibeVoteResults } from "./vibeVote";
 
 type Tx = postgres.TransactionSql | postgres.Sql;
 
@@ -140,7 +141,7 @@ export function cloneSnapshot(s: QueueSnapshot): QueueSnapshot {
 async function buildSnapshot(event: EventRow): Promise<QueueSnapshot> {
   const settings = normalizeSettings(event.settings);
   const lockCount = effectiveLock(settings);
-  const [ranked, others, guests, requesters, totals, shout] = await Promise.all([
+  const [ranked, others, guests, requesters, totals, shout, vibeVote] = await Promise.all([
     rankedQueue(sql, event),
     loadItems(sql, event.id, ["playing", "played", "pending"]),
     sql<GuestRow[]>`
@@ -154,6 +155,7 @@ async function buildSnapshot(event: EventRow): Promise<QueueSnapshot> {
       select id, message, created_at from event_shoutouts
       where event_id = ${event.id} and created_at > now() - interval '15 minutes'
       order by id desc limit 1`,
+    vibeVoteResults(event),
   ]);
   const people = new Map<string, PersonRef>(
     guests.map((g) => [g.id, { id: g.id, displayName: g.display_name, instagram: g.instagram_username, avatarUrl: avatarUrl(g) }]),
@@ -217,6 +219,7 @@ async function buildSnapshot(event: EventRow): Promise<QueueSnapshot> {
     history,
     popular,
     pending,
+    vibeVote,
     shoutout: shout[0]
       ? ({ id: shout[0].id, message: shout[0].message, createdAt: shout[0].created_at.toISOString() } satisfies Shoutout)
       : null,
@@ -324,6 +327,7 @@ export async function submitSongs(event: EventRow, guest: GuestRow, rawSongs: un
     let alreadyMine = 0;
     let pending = 0;
     const status = approval ? "pending" : "queued";
+    const started = partyStarted(event);
     for (const s of songs) {
       const [ins] = await tx<{ id: string }[]>`
         insert into queue_items (event_id, apple_song_id, title, artist, album, artwork_url, duration_ms, isrc,
@@ -346,6 +350,20 @@ export async function submitSongs(event: EventRow, guest: GuestRow, rawSongs: un
         }
         if (existing.status === "declined") {
           throw badRequest(`The DJ passed on "${s.title}" tonight. Pick something else!`, "declined");
+        }
+        if (started) {
+          // Before the party, repeat picks stack up. Once it's going, guests pick something new (or heart it).
+          const mine = await tx`select 1 from song_requests where queue_item_id = ${itemId} and guest_id = ${guest.id}`;
+          if (!mine.length) {
+            throw badRequest(
+              existing.status === "queued" || existing.status === "playing"
+                ? `"${s.title}" is already picked! Heart it to push it up, or pick a new song.`
+                : existing.status === "pending"
+                  ? `"${s.title}" is already picked and waiting for the DJ. Pick a new song!`
+                  : `"${s.title}" already had its turn tonight. Pick a new song!`,
+              "already_picked",
+            );
+          }
         }
         if (existing.status === "pending") pending++;
       }
@@ -445,14 +463,18 @@ export type HostAction =
  * Song locks: when the DJ locks the next N songs, they are frozen in their
  * current order (votes can't move them). As locked songs play, the next
  * crowd-ranked song slides into the lock so there are always N locked.
+ *
+ * Before a scheduled party, only the host's own songs lock. Guest picks stay
+ * free so the most-picked songs can climb; they lock once the party starts.
  */
 export async function refillLock(tx: Tx, event: EventRow) {
   const n = effectiveLock(normalizeSettings(event.settings));
   if (n <= 0) return;
   const ranked = await rankedQueue(tx, event);
+  const lockable = isPreParty(event) ? ranked.filter((r) => r.pinned || r.added_by_host) : ranked;
   const pinnedCount = ranked.filter((r) => r.pinned).length;
-  if (pinnedCount >= n || pinnedCount >= ranked.length) return;
-  const top = ranked.slice(0, n);
+  if (pinnedCount >= n || pinnedCount >= lockable.length) return;
+  const top = lockable.slice(0, n);
   for (let k = 0; k < top.length; k++) {
     await tx`update queue_items set pinned_rank = ${k + 1} where id = ${top[k].id}`;
   }

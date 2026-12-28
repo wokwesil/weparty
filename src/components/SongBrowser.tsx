@@ -14,7 +14,7 @@ import {
   recentlyPlayed,
   type LibraryPlaylist,
 } from "@/lib/musickit";
-import type { Song } from "@/lib/types";
+import type { Song, TakenSong } from "@/lib/types";
 import { getVibe, songFitsAnyVibe, songFitsVibe, type VibeTag } from "@/lib/vibes";
 
 type Mode = "search" | "apple";
@@ -30,6 +30,8 @@ export function SongBrowser({
   lockedLabel = "Added",
   vibes,
   appleFirst = false,
+  taken,
+  onHeart,
 }: {
   selected: Map<string, Song>;
   onToggle: (song: Song) => void;
@@ -38,6 +40,9 @@ export function SongBrowser({
   vibes?: VibeOptions;
   /** Open on the person's own playlists instead of search, once Apple Music is set up. */
   appleFirst?: boolean;
+  /** Songs other guests already picked (by Apple id): these can be hearted, not added again. */
+  taken?: Map<string, TakenSong>;
+  onHeart?: (song: TakenSong) => void;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<Mode>("search");
@@ -72,14 +77,14 @@ export function SongBrowser({
       )}
       {mode === "search" &&
         (vibes && vibes.tags.length > 0 ? (
-          <VibeSearchPane selected={selected} onToggle={onToggle} lockedIds={lockedIds} lockedLabel={lockedLabel} vibes={vibes} />
+          <VibeSearchPane selected={selected} onToggle={onToggle} lockedIds={lockedIds} lockedLabel={lockedLabel} taken={taken} onHeart={onHeart} vibes={vibes} />
         ) : (
-          <SearchPane selected={selected} onToggle={onToggle} lockedIds={lockedIds} lockedLabel={lockedLabel} />
+          <SearchPane selected={selected} onToggle={onToggle} lockedIds={lockedIds} lockedLabel={lockedLabel} taken={taken} onHeart={onHeart} />
         ))}
       {/* Stays mounted so switching to search and back keeps your place. */}
       {appleAvailable && (
         <div hidden={mode !== "apple"}>
-          <ApplePane selected={selected} onToggle={onToggle} lockedIds={lockedIds} lockedLabel={lockedLabel} vibes={vibes} />
+          <ApplePane selected={selected} onToggle={onToggle} lockedIds={lockedIds} lockedLabel={lockedLabel} taken={taken} onHeart={onHeart} vibes={vibes} />
         </div>
       )}
     </div>
@@ -126,7 +131,7 @@ function SearchPane(props: Parameters<typeof SongBrowser>[0]) {
           <path d="m20 20-3.5-3.5" />
         </svg>
         <input
-          className="field pl-12"
+          className="field !pl-12"
           type="search"
           placeholder="Search songs or artists"
           value={q}
@@ -305,6 +310,8 @@ export function SongList({
   lockedLabel = "Added",
   label,
   addText = false,
+  taken,
+  onHeart,
 }: Parameters<typeof SongBrowser>[0] & { songs: Song[]; label?: string; /** Spell out "Add" instead of "+". */ addText?: boolean }) {
   const [playing, setPlaying] = useState<string | null>(null);
   useEffect(() => () => audio?.pause(), []);
@@ -326,7 +333,8 @@ export function SongList({
     <ul className="flex flex-col gap-1" aria-label={label}>
       {songs.map((s) => {
         const isSel = selected.has(s.appleId);
-        const locked = lockedIds.includes(s.appleId);
+        const other = taken?.get(s.appleId);
+        const locked = lockedIds.includes(s.appleId) || Boolean(other);
         return (
           <li key={s.appleId}>
             <div
@@ -356,7 +364,21 @@ export function SongList({
                   {s.artist}
                   {s.durationMs ? ` · ${formatDuration(s.durationMs)}` : ""}
                 </p>
+                {other && <p className="text-xs font-bold text-lime">{other.state === "played" ? "Already played" : "Already picked"}</p>}
               </button>
+              {other ? (
+                other.state === "queued" && (
+                  <button
+                    type="button"
+                    onClick={() => onHeart?.(other)}
+                    disabled={other.hearted}
+                    className={`grid h-11 shrink-0 place-items-center rounded-full px-3 text-xs font-bold ${other.hearted ? "text-pink" : "border border-line text-white/80"}`}
+                    aria-label={other.hearted ? `You hearted ${s.title}` : `Heart ${s.title} to push it up`}
+                  >
+                    {other.hearted ? "♥ Hearted" : "♥ Push it up"}
+                  </button>
+                )
+              ) : (
               <button
                 type="button"
                 onClick={() => !locked && onToggle(s)}
@@ -368,6 +390,7 @@ export function SongList({
               >
                 {locked ? lockedLabel : isSel ? "✓" : addText ? "Add" : "+"}
               </button>
+              )}
             </div>
           </li>
         );
@@ -467,7 +490,7 @@ function VibeSearchPane(props: Parameters<typeof SongBrowser>[0] & { vibes: Vibe
           <path d="m20 20-3.5-3.5" />
         </svg>
         <input
-          className="field pl-12"
+          className="field !pl-12"
           type="search"
           placeholder={activeTag ? `Search ${activeTag.label}` : "Search songs or artists"}
           value={q}

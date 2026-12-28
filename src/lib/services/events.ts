@@ -33,6 +33,13 @@ export type EventRow = {
   ended_at: Date | null;
 };
 
+/** The party is under way: its start time has passed, or the host has played a song. */
+export const partyStarted = (e: Pick<EventRow, "starts_at" | "play_counter">) =>
+  e.play_counter > 0 || (e.starts_at !== null && e.starts_at.getTime() <= Date.now());
+
+/** Before a scheduled party: guests are still building the playlist. */
+export const isPreParty = (e: Pick<EventRow, "starts_at" | "play_counter">) => e.starts_at !== null && !partyStarted(e);
+
 export function toPublicEvent(e: EventRow): EventPublic {
   const s = normalizeSettings(e.settings);
   return {
@@ -178,6 +185,8 @@ export async function updateSettings(hostId: string, eventId: string, patch: Par
     if (effectiveLock(prev) > 0 && effectiveLock(merged) === 0) {
       await tx`update queue_items set pinned_rank = null where event_id = ${eventId} and status = 'queued'`;
     }
+    // Turning the vibe vote on starts a fresh vote.
+    if (!prev.vibeVote && merged.vibeVote) await tx`delete from vibe_votes where event_id = ${eventId}`;
     await refillLock(tx, updated);
     return merged;
   });

@@ -90,7 +90,7 @@ async function guestJoins(i) {
   await call("search", `/api/music/search?q=${encodeURIComponent(`Artist ${(i % 12) + 1}`)}`, { device });
   const n = 1 + (i % 3);
   const songs = Array.from({ length: n }, (_, k) => {
-    const id = ((i * 7 + k * 13) % 60) + 1;
+    const id = i * 3 + k + 1; // no repeats: once the host plays a song, repeat picks are turned away
     return { appleId: `test-${id}`, title: `[TEST] Party Song ${id}`, artist: `[TEST] Artist ${((id - 1) % 12) + 1}`, genre: "Pop" };
   });
   await call("submit songs", `/api/e/${code}/songs`, { method: "POST", cookie, device, body: { songs } });

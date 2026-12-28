@@ -9,6 +9,7 @@ import { Backdrop, Equalizer, Wordmark } from "@/components/Brand";
 import { DjSpotlight } from "@/components/DjSpotlight";
 import { LobbyTheme } from "@/components/LobbyTheme";
 import { PreParty } from "@/components/PreParty";
+import { VibeVoteCard } from "@/components/VibeVote";
 import { VibeChips } from "@/components/VibeChips";
 import { ShareParty } from "@/components/ShareParty";
 import { NowPlaying, SongCard } from "@/components/SongCard";
@@ -154,6 +155,7 @@ function Room({ code, eventId }: { code: string; eventId: string }) {
         </div>
       )}
       {!ended && <VibeChips vibes={data.event.vibes ?? []} className="mb-3 px-1" />}
+      {!ended && data.vibeVote && data.me && <VibeVoteCard code={code} vote={data.vibeVote} mine={data.me.vibeVote ?? null} onVoted={refresh} />}
       <ShoutoutBanner shoutout={data.shoutout} />
       {ended && (
         <Link href={`/e/${code}/replay`} className="mb-4 block rounded-2xl bg-brand p-4 text-center font-bold">
