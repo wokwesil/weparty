@@ -61,6 +61,8 @@ We Party shows this tip once on the home page for iPhone visitors.
 2. Tap **Install** on the small "Install We Party" banner at the bottom, or open Chrome's **⋮** menu → **Install app** (or **Add to Home screen**).
 3. Tap **Install**.
 
+**Easiest way to share it:** send people to **https://weparty-one.vercel.app/get**. It shows the right steps for their phone, including people who open it from Instagram or TikTok, and shows a QR code on a computer.
+
 The install banner never appears on the guest join, song-picking or live party screens, so it can't get in the way of scanning in.
 
 **Offline:** if someone opens We Party without internet, they see a friendly "You're offline" screen with a Try again button. Live party data, votes and sign-ins are never saved on the phone; they always come fresh from the server.

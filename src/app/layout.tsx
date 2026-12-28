@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/unbounded";
 import "@fontsource-variable/inter";
+// Extra headline fonts for party lobby themes (only downloaded when a party uses them).
+import "@fontsource-variable/playfair-display";
+import "@fontsource/bebas-neue";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
 import { SiteTracker } from "@/components/SiteTracker";

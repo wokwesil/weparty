@@ -3,6 +3,7 @@ import { clientIp, deviceId } from "@/lib/ip";
 import { rateLimit } from "@/lib/security";
 import { requireEventByCode } from "@/lib/services/events";
 import { registerGuest, toPerson } from "@/lib/services/guests";
+import { findSharer } from "@/lib/services/shares";
 import { api, assertSameOrigin, currentGuest, readJson, setGuestCookie } from "@/lib/session";
 
 type Ctx = { params: Promise<{ code: string }> };
@@ -24,6 +25,7 @@ export const POST = api(async (req: Request, ctx: Ctx) => {
   const { guest, token } = await registerGuest(event, {
     displayName: String(body.displayName ?? ""),
     instagram: String(body.instagram ?? ""),
+    invitedBy: (await findSharer(event.id, body.from))?.id ?? null,
   });
   await setGuestCookie(event.id, token);
   return { guest: toPerson(guest), existing: false };

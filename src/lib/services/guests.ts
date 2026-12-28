@@ -26,15 +26,15 @@ export function toPerson(g: GuestRow): PersonRef {
   return { id: g.id, displayName: g.display_name, instagram: g.instagram_username, avatarUrl: avatarUrl(g) };
 }
 
-export async function registerGuest(event: EventRow, input: { displayName: string; instagram: string }) {
+export async function registerGuest(event: EventRow, input: { displayName: string; instagram: string; invitedBy?: string | null }) {
   if (event.status === "ended") throw badRequest("This party has ended. Check out the replay!");
   const ig = normalizeInstagram(input.instagram);
   if (!ig) throw badRequest("That Instagram username doesn't look right. Use letters, numbers, dots and underscores.");
   const displayName = input.displayName.trim().replace(/\s+/g, " ").slice(0, 60) || ig;
   const token = randomToken();
   const rows = await sql<GuestRow[]>`
-    insert into guests (event_id, token_hash, display_name, instagram_username)
-    values (${event.id}, ${sha256(token)}, ${displayName}, ${ig})
+    insert into guests (event_id, token_hash, display_name, instagram_username, invited_by)
+    values (${event.id}, ${sha256(token)}, ${displayName}, ${ig}, ${input.invitedBy ?? null})
     on conflict (event_id, instagram_username) do nothing
     returning *`;
   if (!rows.length) {

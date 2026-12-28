@@ -456,7 +456,7 @@ export function DjModePanel({
               <p className="text-base font-bold text-white">Lock the next songs</p>
               <p className="text-sm text-white/60">Hearts can&apos;t move locked songs. They only reorder what comes after.</p>
               <div className="mt-3 grid grid-cols-6 gap-1.5">
-                {[0, 1, 2, 3, 4, 5].map((n) => (
+                {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
                   <button
                     key={n}
                     className={`min-h-12 rounded-xl text-lg font-black ${settings.lockCount === n ? "bg-lime text-black" : "bg-white/10 text-white"}`}

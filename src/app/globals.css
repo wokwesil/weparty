@@ -115,7 +115,7 @@ body {
   pointer-events: none;
 }
 .btn-primary {
-  color: white;
+  color: var(--btn-ink, white);
   background: linear-gradient(120deg, var(--color-pink), var(--color-violet));
   box-shadow: 0 10px 30px -10px color-mix(in oklab, var(--color-pink) 70%, transparent);
 }
@@ -206,4 +206,10 @@ html[data-native-app] body {
 }
 .info-prose a:hover {
   color: white;
+}
+
+/* "Get the app" links: pointless once We Party is opened from its icon or as the store app. */
+html[data-native-app] .hide-in-app { display: none; }
+@media (display-mode: standalone) {
+  .hide-in-app { display: none; }
 }

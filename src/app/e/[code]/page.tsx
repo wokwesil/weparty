@@ -2,11 +2,12 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Backdrop, PoweredBy, Wordmark } from "@/components/Brand";
 import { getEventByCode, toPublicEvent } from "@/lib/services/events";
+import { findSharer } from "@/lib/services/shares";
 import { currentGuest } from "@/lib/session";
 import type { Metadata } from "next";
 import { JoinForm } from "./join/JoinForm";
 
-type Props = { params: Promise<{ code: string }> };
+type Props = { params: Promise<{ code: string }>; searchParams: Promise<{ f?: string | string[] }> };
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -21,13 +22,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
  * Joining happens right here, on one screen, so the QR scan to "in the party"
  * takes seconds. Guests who already joined on this phone go straight in.
  */
-export default async function EventWelcome({ params }: Props) {
+export default async function EventWelcome({ params, searchParams }: Props) {
   const event = await getEventByCode((await params).code);
   if (!event) notFound();
   const guest = await currentGuest(event);
   if (guest && event.status !== "ended") redirect(`/e/${event.code}/party`);
   const ended = event.status === "ended";
   const pub = toPublicEvent(event);
+  const from = ended ? undefined : (await searchParams).f;
+  const sharer = await findSharer(event.id, from);
   const date = event.starts_at
     ? event.starts_at.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })
     : null;
@@ -56,6 +59,10 @@ export default async function EventWelcome({ params }: Props) {
       submissionsOpen={pub.submissionsOpen}
       vibes={pub.vibes}
       maxPicks={pub.maxPicks}
+      invitedBy={sharer ? { code: String(from), instagram: sharer.instagram } : null}
+      lobby={pub.lobby}
+      startsAt={pub.startsAt}
+      lockCount={pub.lockCount}
     />
   );
 }

@@ -27,8 +27,8 @@ describe("party settings", () => {
     expect(normalizeSettings({}).djMode).toBe(false);
   });
   it("cleans DJ fields and keeps the lock between 0 and 5", () => {
-    const s = normalizeSettings({ lockCount: 9, djName: "  DJ   Nova  ", djInstagram: "https://instagram.com/DJ.Nova/" });
-    expect(s.lockCount).toBe(5);
+    const s = normalizeSettings({ lockCount: 14, djName: "  DJ   Nova  ", djInstagram: "https://instagram.com/DJ.Nova/" });
+    expect(s.lockCount).toBe(10);
     expect(s.djName).toBe("DJ Nova");
     expect(s.djInstagram).toBe("dj.nova");
     expect(normalizeSettings({ djInstagram: "not valid!!" }).djInstagram).toBe("");

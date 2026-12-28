@@ -37,6 +37,15 @@ export function PoweredBy({ className = "" }: { className?: string }) {
 export function Backdrop() {
   return (
     <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden>
+      {/* Party lobby photo (crowd photo or the host's flyer), set by LobbyTheme. Hidden everywhere else. */}
+      <div
+        className="absolute -inset-10 bg-cover bg-center"
+        style={{
+          backgroundImage: "var(--lobby-photo, none)",
+          opacity: "var(--lobby-photo-opacity, 0)",
+          filter: "blur(var(--lobby-photo-blur, 0px)) saturate(1.1)",
+        }}
+      />
       <div className="absolute -left-1/4 -top-1/4 h-[70vmax] w-[70vmax] rounded-full bg-pink/25 blur-[120px] animate-float" />
       <div
         className="absolute -right-1/4 top-1/3 h-[60vmax] w-[60vmax] rounded-full bg-violet/25 blur-[120px] animate-float"

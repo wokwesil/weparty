@@ -7,7 +7,10 @@ import { Artwork } from "@/components/Artwork";
 import { Avatar, InstagramLink } from "@/components/Avatar";
 import { Backdrop, Equalizer, Wordmark } from "@/components/Brand";
 import { DjSpotlight } from "@/components/DjSpotlight";
+import { LobbyTheme } from "@/components/LobbyTheme";
+import { PreParty } from "@/components/PreParty";
 import { VibeChips } from "@/components/VibeChips";
+import { ShareParty } from "@/components/ShareParty";
 import { NowPlaying, SongCard } from "@/components/SongCard";
 import { ToastProvider, useToast } from "@/components/Toast";
 import { apiFetch, resizeImage } from "@/lib/client";
@@ -118,23 +121,27 @@ function Room({ code, eventId }: { code: string; eventId: string }) {
   const rest = data.queue.slice(1);
 
   return (
+    <LobbyTheme lobby={data.event.lobby}>
     <main className="relative mx-auto min-h-dvh max-w-xl px-4 pb-28 pt-[max(0.75rem,env(safe-area-inset-top))]">
       <Backdrop />
       <header className="sticky top-0 z-20 -mx-4 flex items-center gap-3 bg-night/70 px-4 py-3 backdrop-blur-xl">
-        <Wordmark size="sm" />
+        {/* On a phone the party name matters more than the logo. */}
+        <span className="hidden sm:block"><Wordmark size="sm" /></span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-right text-sm font-semibold">{data.event.name}</p>
-          <p className="flex items-center justify-end gap-1.5 text-[11px] text-muted">
+          <p className="truncate sm:text-right text-sm font-semibold">{data.event.name}</p>
+          <p className="flex items-center gap-1.5 text-[11px] sm:justify-end text-muted">
             <LiveDot status={status} />
             {data.stats.guests} here · {data.stats.votes} hearts
           </p>
         </div>
+        {data.me && !ended && <ShareParty code={code} eventName={data.event.name} instagram={data.me.instagram} />}
         {data.me && (
           <button onClick={() => setTab("me")} aria-label="My profile" className="tap">
             <Avatar person={data.me} size={34} ring />
           </button>
         )}
       </header>
+      <PreParty startsAt={data.event.startsAt} lockCount={data.event.lockCount} className="mt-3" />
 
       {status === "offline" && (
         <p className="mb-3 rounded-2xl bg-white/5 px-4 py-2 text-center text-xs text-muted" role="status">
@@ -210,7 +217,7 @@ function Room({ code, eventId }: { code: string; eventId: string }) {
             )}
             <p className="mt-4 text-center text-xs text-muted">
               ❤️ Heart songs to move them up. Everyone gets a fair turn, so one person can&apos;t take over the queue.
-              {data.event.lockCount > 0 && ` 🔒 The DJ has locked the next ${data.event.lockCount === 1 ? "song" : `${data.event.lockCount} songs`}.`}
+              {data.event.lockCount > 0 && ` 🔒 The next ${data.event.lockCount === 1 ? "song" : `${data.event.lockCount} songs`} are locked in order.`}
             </p>
           </section>
           {data.history.length > 0 && (
@@ -279,6 +286,7 @@ function Room({ code, eventId }: { code: string; eventId: string }) {
         </div>
       )}
     </main>
+    </LobbyTheme>
   );
 }
 
