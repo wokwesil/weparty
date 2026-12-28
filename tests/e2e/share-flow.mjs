@@ -58,6 +58,7 @@ try {
 
   const tasha = await join(`${BASE}/e/${owner.code}`, `tasha_${stamp}`, "Tasha");
   await tasha.goto(`${BASE}/e/${owner.code}/party`);
+  await shot(tasha, "19-party-room-with-share");
   await tasha.getByRole("button", { name: "Share", exact: true }).click();
   const qr = tasha.getByRole("img", { name: /QR code to join/ });
   await qr.waitFor();

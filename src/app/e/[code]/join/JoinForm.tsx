@@ -137,7 +137,7 @@ export function JoinForm({
             className="mb-5 max-h-[58dvh] w-full rounded-3xl bg-black object-contain shadow-[0_12px_40px_-12px_var(--color-pink)] ring-1 ring-white/15"
           />
         )}
-        <p className="text-[11px] font-semibold tracking-[0.35em] text-muted uppercase">{invitedBy ? <><span className="normal-case">@{invitedBy.instagram}</span> invited you to</> : <>You&apos;re invited to</>}</p>
+        <p className="text-[11px] font-semibold tracking-[0.35em] text-muted uppercase">{invitedBy ? <><span className="text-sm tracking-normal text-white normal-case">@{invitedBy.instagram}</span> invited you to</> : <>You&apos;re invited to</>}</p>
         <h1 className="mt-1 font-display text-3xl font-black leading-tight break-words">{eventName}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
         {lobby?.message && (

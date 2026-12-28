@@ -125,10 +125,11 @@ function Room({ code, eventId }: { code: string; eventId: string }) {
     <main className="relative mx-auto min-h-dvh max-w-xl px-4 pb-28 pt-[max(0.75rem,env(safe-area-inset-top))]">
       <Backdrop />
       <header className="sticky top-0 z-20 -mx-4 flex items-center gap-3 bg-night/70 px-4 py-3 backdrop-blur-xl">
-        <Wordmark size="sm" />
+        {/* On a phone the party name matters more than the logo. */}
+        <span className="hidden sm:block"><Wordmark size="sm" /></span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-right text-sm font-semibold">{data.event.name}</p>
-          <p className="flex items-center justify-end gap-1.5 text-[11px] text-muted">
+          <p className="truncate sm:text-right text-sm font-semibold">{data.event.name}</p>
+          <p className="flex items-center gap-1.5 text-[11px] sm:justify-end text-muted">
             <LiveDot status={status} />
             {data.stats.guests} here · {data.stats.votes} hearts
           </p>
