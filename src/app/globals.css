@@ -207,3 +207,9 @@ html[data-native-app] body {
 .info-prose a:hover {
   color: white;
 }
+
+/* "Get the app" links: pointless once We Party is opened from its icon or as the store app. */
+html[data-native-app] .hide-in-app { display: none; }
+@media (display-mode: standalone) {
+  .hide-in-app { display: none; }
+}

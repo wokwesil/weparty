@@ -7,10 +7,9 @@
  *    handles the Android back button and links that open the app.
  */
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { canPromptInstall, currentDevice, isStandalone, onInstallChange, promptInstall } from "@/lib/install";
 import { isNativeApp, nativePlatform } from "@/lib/native";
-
-type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
 const DISMISS_KEY = "wp_install_dismissed_at";
 const IOS_TIP_KEY = "wp_ios_install_tip_shown";
@@ -35,20 +34,6 @@ function store(key: string, value?: string) {
   return null;
 }
 
-function isStandalone() {
-  return (
-    window.matchMedia?.("(display-mode: standalone)").matches ||
-    (navigator as unknown as { standalone?: boolean }).standalone === true
-  );
-}
-
-function isIosSafari() {
-  const ua = navigator.userAgent;
-  const ios = /iPhone|iPad|iPod/.test(ua) || (ua.includes("Macintosh") && navigator.maxTouchPoints > 1);
-  // Only Safari can "Add to Home Screen" reliably; skip in-app browsers (Instagram, etc.).
-  return ios && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS|Instagram|FBAN|FBAV/.test(ua);
-}
-
 export function AppShell() {
   const [mode, setMode] = useState<"web" | "native" | null>(null);
   useEffect(() => setMode(isNativeApp() ? "native" : "web"), []);
@@ -63,7 +48,8 @@ export function AppShell() {
 
 function WebSetup() {
   const path = usePathname() ?? "/";
-  const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null);
+  const canInstall = useSyncExternalStore(onInstallChange, canPromptInstall, () => false);
+  const [dismissed, setDismissed] = useState(false);
   const [iosTip, setIosTip] = useState(false);
   const [hidden, setHidden] = useState(true);
 
@@ -74,42 +60,26 @@ function WebSetup() {
     }
     if (isStandalone()) return; // already installed
 
-    const recentlyDismissed = Number(store(DISMISS_KEY) ?? 0) > Date.now() - DISMISS_DAYS * 864e5;
-
-    const onPrompt = (e: Event) => {
-      e.preventDefault(); // we show our own small banner instead of Chrome's
-      if (!recentlyDismissed) setInstallEvent(e as InstallEvent);
-    };
-    const onInstalled = () => setInstallEvent(null);
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    window.addEventListener("appinstalled", onInstalled);
-
-    if (isIosSafari() && !store(IOS_TIP_KEY)) setIosTip(true);
+    setDismissed(Number(store(DISMISS_KEY) ?? 0) > Date.now() - DISMISS_DAYS * 864e5);
+    // Other iPhone browsers and social apps get their own steps on /get.
+    if (currentDevice() === "ios-safari" && !store(IOS_TIP_KEY)) setIosTip(true);
 
     // Wait a moment so the tip never pops up over the first thing people tap.
     const t = setTimeout(() => setHidden(false), 2500);
-    return () => {
-      clearTimeout(t);
-      window.removeEventListener("beforeinstallprompt", onPrompt);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
+    return () => clearTimeout(t);
   }, []);
 
   if (hidden || !installTipAllowed(path)) return null;
 
-  if (installEvent) {
+  if (canInstall && !dismissed) {
     return (
       <InstallBanner
         text="Install We Party for one-tap access at every party."
         action="Install"
-        onAction={async () => {
-          await installEvent.prompt();
-          await installEvent.userChoice.catch(() => null);
-          setInstallEvent(null);
-        }}
+        onAction={promptInstall}
         onClose={() => {
           store(DISMISS_KEY, String(Date.now()));
-          setInstallEvent(null);
+          setDismissed(true);
         }}
       />
     );

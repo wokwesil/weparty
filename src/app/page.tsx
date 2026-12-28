@@ -41,6 +41,8 @@ export default function Home() {
         </p>
         <div className="mt-8 w-full max-w-sm">
           <JoinByCode />
+          <Link href="/get" className="btn btn-ghost hide-in-app mt-4 w-full py-3">
+            Get the app
           <Link href="/parties" className="tap mt-4 inline-block text-sm font-semibold text-white/80 underline-offset-4 hover:text-white hover:underline">
             Looking for a party? See upcoming parties →
           </Link>
