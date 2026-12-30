@@ -43,19 +43,21 @@ export function HowItWorks({ maxPicks }: { maxPicks: number }) {
       </h2>
       <ol className="mt-8 grid gap-3 sm:grid-cols-2 sm:gap-4">
         {steps.map((s, i) => (
-          <li key={s.title} className="glass relative flex gap-4 overflow-hidden rounded-3xl p-5 text-left">
-            <span
-              className={`font-display text-5xl leading-none font-black ${NUM_COLORS[i % NUM_COLORS.length]}`}
-              aria-hidden
-            >
-              {i + 1}
-            </span>
-            <div className="min-w-0">
-              <p className="text-[11px] font-bold tracking-[0.3em] text-muted uppercase">Step {i + 1}</p>
-              <h3 className="mt-0.5 text-lg font-extrabold leading-snug">
-                {s.title} <span aria-hidden>{s.icon}</span>
-              </h3>
-              <p className="mt-1 text-sm leading-relaxed text-muted">{s.body}</p>
+          <li key={s.title} data-slide={i % 2 ? "right" : "left"}>
+            <div className="glass relative flex h-full gap-4 overflow-hidden rounded-3xl p-5 text-left">
+              <span
+                className={`font-display text-5xl leading-none font-black ${NUM_COLORS[i % NUM_COLORS.length]}`}
+                aria-hidden
+              >
+                {i + 1}
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold tracking-[0.3em] text-muted uppercase">Step {i + 1}</p>
+                <h3 className="mt-0.5 text-lg font-extrabold leading-snug">
+                  {s.title} <span aria-hidden>{s.icon}</span>
+                </h3>
+                <p className="mt-1 text-sm leading-relaxed text-muted">{s.body}</p>
+              </div>
             </div>
           </li>
         ))}

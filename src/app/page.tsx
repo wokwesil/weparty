@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Backdrop, Equalizer, PoweredBy, Wordmark } from "@/components/Brand";
 import { HowItWorks } from "@/components/HowItWorks";
 import { PartyPhoto } from "@/components/PartyPhoto";
+import { SlideIn } from "@/components/SlideIn";
 import { DEFAULT_SETTINGS } from "@/lib/ranking";
 import { JoinByCode } from "./JoinByCode";
 
@@ -14,32 +15,41 @@ const HOST_STEPS = [
 
 export default function Home() {
   return (
-    <main className="relative flex min-h-dvh flex-col items-center px-6 pb-10 pt-[max(2rem,env(safe-area-inset-top))]">
+    <main className="home relative flex min-h-dvh flex-col items-center px-6 pb-10 pt-[max(2rem,env(safe-area-inset-top))]">
       <Backdrop />
+      <SlideIn />
       <section className="flex w-full max-w-xl flex-col items-center text-center">
         <Equalizer className="mb-6 h-10" bars={7} />
         <div className="relative w-full px-2 pb-6 pt-16 sm:pt-24">
           <PartyPhoto className="-inset-x-6 -top-6 bottom-0 opacity-60 sm:-inset-x-40" />
-          <div className="relative">
+          <div className="hero relative">
             <p className="inline-block rounded-full bg-white/10 px-4 py-1.5 text-xs font-bold tracking-[0.35em] uppercase backdrop-blur">
               Welcome to
             </p>
             <h1 className="mt-3">
-              <Wordmark size="xl" />
+              <span className="neon-only">
+                <Wordmark size="xl" />
+              </span>
+              {/* Gold look: the two words drop in one after the other (globals.css). */}
+              <span className="gold-only hero-title font-display text-[clamp(2.25rem,12vw,6rem)] font-black tracking-tight whitespace-nowrap">
+                <span className="hero-ring" aria-hidden />
+                <span className="hero-word text-gradient">WE</span>{" "}
+                <span className="hero-word hero-word-2 text-gradient">PARTY</span>
+              </span>
             </h1>
-            <p className="mt-4 font-display text-[clamp(1.5rem,7vw,2.5rem)] leading-tight font-black">
+            <p className="hero-line mt-4 font-display text-[clamp(1.5rem,7vw,2.5rem)] leading-tight font-black">
               Where <span className="text-gradient">YOU</span> control the vibes.
             </p>
-            <p className="mt-3 text-sm font-extrabold tracking-[0.3em] text-lime uppercase sm:text-base">
+            <p className="hero-line hero-line-2 mt-3 text-sm font-extrabold tracking-[0.3em] text-lime uppercase sm:text-base">
               We take back the party.
             </p>
           </div>
         </div>
-        <p className="mt-4 max-w-md text-base text-white/85">
+        <p className="hero-rest mt-4 max-w-md text-base text-white/85">
           No more one person hogging the aux. Everyone at the party picks songs, hearts the best ones, and the crowd
           decides what plays next.
         </p>
-        <div className="mt-8 w-full max-w-sm">
+        <div className="hero-rest mt-8 w-full max-w-sm">
           <JoinByCode />
           <Link href="/get" className="btn btn-ghost hide-in-app mt-4 w-full py-3">
             Get the app
@@ -60,13 +70,15 @@ export default function Home() {
         </h2>
         <ol className="mt-4 grid gap-4 sm:grid-cols-2">
           {HOST_STEPS.map(([title, body], i) => (
-            <li key={title} className="flex gap-3">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand text-sm font-black" aria-hidden>
-                {i + 1}
-              </span>
-              <div>
-                <p className="font-bold">{title}</p>
-                <p className="text-sm text-muted">{body}</p>
+            <li key={title} data-slide={i % 2 ? "right" : "left"}>
+              <div className="flex gap-3">
+                <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand text-sm font-black" aria-hidden>
+                  {i + 1}
+                </span>
+                <div>
+                  <p className="font-bold">{title}</p>
+                  <p className="text-sm text-muted">{body}</p>
+                </div>
               </div>
             </li>
           ))}
