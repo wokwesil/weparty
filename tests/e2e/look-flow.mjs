@@ -77,6 +77,30 @@ try {
   await g.waitForTimeout(1500);
   await shot(g, "gold-queue-phone", false);
 
+  // Something changes the page before React starts, so React redraws all of it.
+  const messy = limit(await browser.newContext({ ...devices["iPhone 13"] }));
+  const m = await messy.newPage();
+  let redrawn = false;
+  m.on("pageerror", () => (redrawn = true));
+  await m.addInitScript(() => {
+    new MutationObserver((_, o) => {
+      const main = document.querySelector("main");
+      if (main) { o.disconnect(); main.replaceChildren(document.createElement("hr")); }
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await m.goto(`${BASE}/gold`);
+  await m.waitForTimeout(1500);
+  check(redrawn && (await pink(m)) === GOLD, "gold survives React redrawing the page");
+
+  // The steps wait off screen, then pop in when scrolled to. Without motion they are just there.
+  await g.goto(`${BASE}/gold`);
+  await g.locator('[data-slide-state="wait"]').first().waitFor({ state: "attached" });
+  for (let i = 0; i < 12; i++) { await g.mouse.wheel(0, 250); await g.waitForTimeout(120); }
+  check((await g.locator('[data-slide-state="wait"]').count()) === 0, "every step pops in as you scroll");
+  const calm = await limit(await browser.newContext({ ...devices["iPhone 13"], reducedMotion: "reduce" })).newPage();
+  await calm.goto(`${BASE}/gold`);
+  check((await calm.locator("[data-slide-state], video").count()) === 0, "no motion for people who turned it off");
+
   const n = await phone.newPage();
   await n.goto(`${BASE}/e/${code}`);
   await n.locator("[data-lobby-theme]").waitFor();

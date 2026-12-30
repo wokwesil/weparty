@@ -7,6 +7,7 @@ import "@fontsource/bebas-neue";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
 import { SiteTracker } from "@/components/SiteTracker";
+import { LookKeeper } from "@/components/LookKeeper";
 import { LOOK_SCRIPT } from "@/lib/look";
 
 export const metadata: Metadata = {
@@ -42,6 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: LOOK_SCRIPT }} />
       </head>
       <body className="antialiased">
+        <LookKeeper />
         {children}
         <AppShell />
         <SiteTracker />
