@@ -9,6 +9,8 @@
  * screen, as Unsplash recommends. To swap the photo, change PHOTO below.
  */
 
+import { GoldCrowd } from "./GoldCrowd";
+
 const PHOTO = "https://images.unsplash.com/photo-1545128485-c400e7702796";
 const src = (w: number) => `${PHOTO}?auto=format&fit=crop&q=60&w=${w}`;
 
@@ -19,7 +21,7 @@ const FADE_X = "linear-gradient(to right, transparent 0%, black 15%, black 85%, 
 export function PartyPhoto({ className = "" }: { className?: string }) {
   return (
     <div
-      className={`pointer-events-none absolute overflow-hidden ${className}`}
+      className={`party-photo-box pointer-events-none absolute overflow-hidden ${className}`}
       aria-hidden
       style={{ maskImage: FADE_X, WebkitMaskImage: FADE_X }}
     >
@@ -36,6 +38,7 @@ export function PartyPhoto({ className = "" }: { className?: string }) {
           decoding="async"
           className="party-photo absolute inset-0 h-full w-full object-cover object-center"
         />
+        <GoldCrowd />
         {/* Darken slightly so the title and tagline stay easy to read. */}
         <div className="absolute inset-0 bg-night/35" />
       </div>

@@ -255,7 +255,31 @@ html[data-look="gold"] .accent-pink-500 {
 html[data-look="gold"] .backdrop-glow {
   opacity: 0.5;
 }
-/* The home photo's red stage lights become gold light. */
+/* The gold home page has its own moving crowd (GoldCrowd.tsx) instead of the red photo. */
 html[data-look="gold"] .party-photo {
-  filter: grayscale(1) brightness(0.75) sepia(1) saturate(1.8) contrast(1.1);
+  display: none;
+}
+html[data-look="gold"] .party-photo-box {
+  opacity: 0.8;
+  bottom: -9rem;
+  /* Behind the paragraph it reaches down to, still above the page glow. */
+  z-index: -1;
+}
+/* Lifts the gold title off the gold lights. */
+html[data-look="gold"] .party-photo-box + div h1 {
+  filter: drop-shadow(0 2px 14px rgb(0 0 0 / 0.75));
+}
+@media (min-width: 640px) {
+  html[data-look="gold"] .party-photo-box {
+    left: -18rem;
+    right: -18rem;
+  }
+}
+.gold-crowd {
+  animation: gold-crowd-in 1.2s ease-out;
+}
+@keyframes gold-crowd-in {
+  from {
+    opacity: 0;
+  }
 }
