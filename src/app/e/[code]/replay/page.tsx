@@ -66,7 +66,7 @@ export default async function ReplayPage({ params }: Props) {
       </header>
 
       <section className="mt-6 flex flex-col items-center text-center">
-        <div className="grid h-48 w-48 grid-cols-2 grid-rows-2 overflow-hidden rounded-3xl shadow-[0_30px_80px_-20px_rgba(255,46,136,0.55)]">
+        <div className="grid h-48 w-48 grid-cols-2 grid-rows-2 overflow-hidden rounded-3xl shadow-[0_30px_80px_-20px_color-mix(in_srgb,var(--color-pink)_55%,transparent)]">
           {covers.length >= 4 ? (
             covers.map((s) => <Artwork key={s.id} src={s.artworkUrl} size={96} className="!rounded-none" />)
           ) : (

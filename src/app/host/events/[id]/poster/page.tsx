@@ -27,7 +27,7 @@ export default async function Poster({ params }: Props) {
         <Link href={`/host/events/${id}`} className="tap text-sm text-muted hover:text-white">← Back to control room</Link>
         <PrintButton />
       </div>
-      <article className="mx-auto flex aspect-[8.5/11] max-w-[8.5in] flex-col items-center justify-between overflow-hidden rounded-3xl bg-[#07060c] p-[6%] text-center text-white print:rounded-none" style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}>
+      <article className="mx-auto flex aspect-[8.5/11] max-w-[8.5in] flex-col items-center justify-between overflow-hidden rounded-3xl bg-night p-[6%] text-center text-white print:rounded-none" style={{ printColorAdjust: "exact", WebkitPrintColorAdjust: "exact" }}>
         <div>
           <p className="font-display text-[clamp(2.5rem,9vw,5.5rem)] font-black leading-none">
             <span className="text-gradient [word-spacing:0.18em]">WE PARTY</span>
@@ -36,7 +36,7 @@ export default async function Poster({ params }: Props) {
         </div>
         <div className="flex flex-col items-center">
           <p className="font-display text-[clamp(1.2rem,3.5vw,2.2rem)] font-bold">{event.name}</p>
-          <div className="mt-5 w-[min(60vw,4.5in)] rounded-[2rem] bg-white p-4 shadow-[0_0_80px_-10px_rgba(255,46,136,0.7)]" dangerouslySetInnerHTML={{ __html: svg }} />
+          <div className="mt-5 w-[min(60vw,4.5in)] rounded-[2rem] bg-white p-4 shadow-[0_0_80px_-10px_color-mix(in_srgb,var(--color-pink)_70%,transparent)]" dangerouslySetInnerHTML={{ __html: svg }} />
           <p className="mt-5 text-[clamp(1rem,2.8vw,1.7rem)] font-bold tracking-wide">SCAN · PICK YOUR SONGS · HEART THE BEST</p>
           <p className="mt-2 text-sm text-[#a39fbd]">
             No app needed. Or go to <b className="text-white">{url.replace(/^https?:\/\//, "")}</b>

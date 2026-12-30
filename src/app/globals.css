@@ -76,12 +76,17 @@ body {
   border: 1px solid color-mix(in oklab, var(--color-line) 80%, transparent);
 }
 
+/* In a layer so a field with an icon (@ or search) can add its own left padding. */
+@layer components {
+  .field {
+    padding: 0.85rem 1rem;
+  }
+}
 .field {
   width: 100%;
   border-radius: 0.9rem;
   background: var(--color-night-2);
   border: 1px solid var(--color-line);
-  padding: 0.85rem 1rem;
   font-size: 1rem;
   color: white;
   outline: none;
@@ -212,4 +217,45 @@ html[data-native-app] body {
 html[data-native-app] .hide-in-app { display: none; }
 @media (display-mode: standalone) {
   .hide-in-app { display: none; }
+}
+
+/*
+ * Black and gold look, on its own link (/gold, see src/lib/look.ts).
+ * Swaps the colour variables, so every screen follows: pink = main gold,
+ * violet = deep gold, cyan and lime = champagne. Parties that picked their
+ * own lobby look keep it; parties on the standard look turn gold.
+ */
+html[data-look="gold"],
+html[data-look="gold"] [data-lobby-default] {
+  --color-pink: #e6b84c !important;
+  --color-violet: #b0802a !important;
+  --color-cyan: #fbeab8 !important;
+  --color-lime: #f4e3b2 !important;
+  --color-night: #080706 !important;
+  --color-night-2: #110f0b !important;
+  --color-panel: #191610 !important;
+  --color-line: #3a3121 !important;
+  --color-muted: #b9ad94 !important;
+  --btn-ink: #0b0a08 !important;
+}
+html[data-look="gold"] body {
+  color: #faf6ec;
+}
+/* Dark text on gold badges. */
+html[data-look="gold"] .bg-brand {
+  color: var(--btn-ink);
+}
+html[data-look="gold"] .field::placeholder {
+  color: #8f856f;
+}
+html[data-look="gold"] .accent-pink-500 {
+  accent-color: var(--color-pink);
+}
+/* Gold glows turn muddy brown at full strength. */
+html[data-look="gold"] .backdrop-glow {
+  opacity: 0.5;
+}
+/* The home photo's red stage lights become gold light. */
+html[data-look="gold"] .party-photo {
+  filter: grayscale(1) brightness(0.75) sepia(1) saturate(1.8) contrast(1.1);
 }

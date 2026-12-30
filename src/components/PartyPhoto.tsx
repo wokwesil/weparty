@@ -25,7 +25,7 @@ export function PartyPhoto({ className = "" }: { className?: string }) {
     >
       <div className="h-full w-full" style={{ maskImage: FADE_Y, WebkitMaskImage: FADE_Y }}>
         {/* Fallback glow in case the photo can't load (e.g. weak venue Wi-Fi). */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_20%,rgba(255,46,136,0.35),transparent_65%)]" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_20%,color-mix(in_srgb,var(--color-pink)_35%,transparent),transparent_65%)]" />
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={src(1200)}
@@ -34,7 +34,7 @@ export function PartyPhoto({ className = "" }: { className?: string }) {
           alt=""
           fetchPriority="low"
           decoding="async"
-          className="absolute inset-0 h-full w-full object-cover object-center"
+          className="party-photo absolute inset-0 h-full w-full object-cover object-center"
         />
         {/* Darken slightly so the title and tagline stay easy to read. */}
         <div className="absolute inset-0 bg-night/35" />
