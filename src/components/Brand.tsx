@@ -46,6 +46,7 @@ export function Backdrop() {
           filter: "blur(var(--lobby-photo-blur, 0px)) saturate(1.1)",
         }}
       />
+      <div className="backdrop-glow absolute inset-0">
       <div className="absolute -left-1/4 -top-1/4 h-[70vmax] w-[70vmax] rounded-full bg-pink/25 blur-[120px] animate-float" />
       <div
         className="absolute -right-1/4 top-1/3 h-[60vmax] w-[60vmax] rounded-full bg-violet/25 blur-[120px] animate-float"
@@ -55,6 +56,7 @@ export function Backdrop() {
         className="absolute bottom-[-30%] left-1/4 h-[50vmax] w-[50vmax] rounded-full bg-cyan/15 blur-[120px] animate-float"
         style={{ animationDelay: "-9s" }}
       />
+      </div>
       <div className="absolute inset-0 bg-[radial-gradient(transparent_0,var(--color-night)_75%)]" />
     </div>
   );

@@ -10,7 +10,7 @@ import { getTheme, lobbyStyle, type LobbyPublic } from "@/lib/lobby";
 export function LobbyTheme({ lobby, children, className = "" }: { lobby: LobbyPublic; children: ReactNode; className?: string }) {
   const night = getTheme(lobby.theme).colors.night;
   return (
-    <div className={`relative isolate min-h-dvh bg-night ${className}`} style={lobbyStyle(lobby) as CSSProperties} data-lobby-theme={lobby.theme}>
+    <div className={`relative isolate min-h-dvh bg-night ${className}`} style={lobbyStyle(lobby) as CSSProperties} data-lobby-theme={lobby.theme} data-lobby-default={(lobby.theme === "neon" && !lobby.accent) || undefined}>
       {/* Overscroll and the iPhone notch area show the page colour, so match it. */}
       <style>{`html{background:${night}}`}</style>
       {children}

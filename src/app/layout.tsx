@@ -7,6 +7,7 @@ import "@fontsource/bebas-neue";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
 import { SiteTracker } from "@/components/SiteTracker";
+import { LOOK_SCRIPT } from "@/lib/look";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
@@ -36,7 +37,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: LOOK_SCRIPT }} />
+      </head>
       <body className="antialiased">
         {children}
         <AppShell />
