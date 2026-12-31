@@ -21,6 +21,7 @@ export function InviteForm({
   next,
   goingAs,
   onSample,
+  hostHref = "/gold#how-it-works",
 }: {
   code: string;
   eventName: string;
@@ -36,6 +37,8 @@ export function InviteForm({
   goingAs: string | null;
   /** The sample invite: an RSVP calls this and nothing is saved. */
   onSample?: () => void;
+  /** Where "Host the party" goes: the main page, in the same look as this invite. */
+  hostHref?: string;
 }) {
   const router = useRouter();
   const [ig, setIg] = useState("");
@@ -135,6 +138,11 @@ export function InviteForm({
           <TermsNote action="RSVPing" />
         </form>
       )}
+
+      {/* For guests who want their own party: how We Party works, then the host sign-up right under it. */}
+      <Link href={hostHref} className="tap mx-auto text-sm font-bold text-pink underline underline-offset-4 hover:text-white">
+        Host the party
+      </Link>
     </main>
   );
 }
