@@ -38,7 +38,7 @@ export function HowItWorks({ maxPicks }: { maxPicks: number }) {
   return (
     <section aria-labelledby="how-it-works" className="w-full max-w-3xl">
       <p className="text-center text-xs font-bold tracking-[0.35em] text-muted uppercase">New here?</p>
-      <h2 id="how-it-works" className="mt-2 text-center font-display text-3xl font-black sm:text-4xl">
+      <h2 id="how-it-works" className="mt-2 scroll-mt-16 text-center font-display text-3xl font-black sm:text-4xl">
         How it <span className="text-gradient">works</span>
       </h2>
       <ol className="mt-8 grid gap-3 sm:grid-cols-2 sm:gap-4">

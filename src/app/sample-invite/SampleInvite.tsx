@@ -7,7 +7,7 @@ import { VibePicker } from "../e/[code]/vibe/VibePicker";
 
 const PARTY = "We Party Launch Party";
 
-export function SampleInvite({ vibes }: { vibes: VibeTag[] }) {
+export function SampleInvite({ vibes, hostHref, flyerUrl = "/media/sample-flyer.jpg" }: { vibes: VibeTag[]; hostHref?: string; flyerUrl?: string }) {
   const [step, setStep] = useState<"invite" | "vibe" | "end">("invite");
   const go = (s: typeof step) => {
     window.scrollTo(0, 0);
@@ -22,11 +22,12 @@ export function SampleInvite({ vibes }: { vibes: VibeTag[] }) {
           hostName="Your Name"
           venue="Your venue"
           startsAt={null}
-          flyerUrl="/media/sample-flyer.jpg"
+          flyerUrl={flyerUrl}
           message={null}
           dressCode={null}
           next="vibe"
           goingAs={null}
+          hostHref={hostHref}
           onSample={() => go("vibe")}
         />
       )}

@@ -59,10 +59,14 @@ opened on that vibe.
 - It opens with a 4 second intro: "WE PARTY", "Where we control the vibes",
   "You've been invited to <party>", then the flyer pops in. A tap or key skips
   it. Nobody who already RSVP'd, or who turned off motion, sees it.
+- `/sample-invite-neon` is the sample below in the first (neon) look, to compare.
 - `/sample-invite` is a made-up "We Party Launch Party" to show people. It
   saves nothing.
 - The flyer is also the link preview in texts and DMs.
 - The QR code and normal party link (`/e/<code>`) never show the flyer.
+- "Host the party" at the bottom of the invite opens the main page at "How it
+  works", with the host sign-up right under it. The main page has the same link
+  in its footer, going straight to `/host/signup`.
 - No flyer uploaded: the invite link opens the normal party page.
 - Someone who already RSVP'd sees the flyer and details again, not the form.
 - An RSVP makes the person a guest of the party, so it shows in the Guests tab.

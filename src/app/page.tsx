@@ -57,6 +57,9 @@ export default function Home() {
           <Link href="/parties" className="tap mt-4 inline-block text-sm font-semibold text-white/80 underline-offset-4 hover:text-white hover:underline">
             Looking for a party? See upcoming parties →
           </Link>
+          <a href="#host" className="tap mt-2 inline-block text-sm font-semibold text-white/80 underline-offset-4 hover:text-white hover:underline">
+            Throwing a party? Host it free ↓
+          </a>
         </div>
       </section>
 
@@ -64,7 +67,7 @@ export default function Home() {
         <HowItWorks maxPicks={DEFAULT_SETTINGS.maxPicks} />
       </div>
 
-      <section aria-labelledby="host-steps" className="glass mt-10 w-full max-w-3xl rounded-3xl p-6 text-left">
+      <section id="host" aria-labelledby="host-steps" className="glass mt-10 scroll-mt-6 w-full max-w-3xl rounded-3xl p-6 text-left">
         <h2 id="host-steps" className="font-display text-xl font-black sm:text-2xl">
           Throwing a party? <span className="text-gradient">Host it free.</span>
         </h2>
@@ -83,18 +86,26 @@ export default function Home() {
             </li>
           ))}
         </ol>
-        <Link href="/host" className="btn btn-ghost mt-5 w-full sm:w-auto">
-          Start hosting →
-        </Link>
+        <div className="mt-6 flex flex-col items-center gap-3 sm:flex-row sm:gap-5">
+          {/* The sign-up form, not /host: that sends new people to a sign-in screen. Signed-in hosts go on to their dashboard. */}
+          <Link href="/host/signup" className="btn btn-primary w-full px-6 py-3.5 sm:w-auto">
+            Sign up to host
+          </Link>
+          <p className="text-sm text-muted">
+            Already a host?{" "}
+            <Link href="/host" className="tap text-white underline underline-offset-2">Sign in</Link>
+          </p>
+        </div>
       </section>
 
       <footer className="mt-14 flex flex-col items-center gap-4">
         <PoweredBy />
-        <nav className="flex gap-4 text-xs text-muted">
+        <nav className="flex flex-wrap justify-center gap-x-4 text-xs text-muted">
           <Link href="/parties" className="tap hover:text-white">Upcoming parties</Link>
           <Link href="/support" className="tap hover:text-white">Help</Link>
           <Link href="/privacy" className="tap hover:text-white">Privacy</Link>
           <Link href="/terms" className="tap hover:text-white">Terms</Link>
+          <Link href="/host/signup" className="tap font-bold text-white hover:underline">Host the party</Link>
         </nav>
       </footer>
     </main>

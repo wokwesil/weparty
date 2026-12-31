@@ -35,8 +35,8 @@ try {
   await neon.reload();
   check((await pink(neon)) === NEON, "/ stays neon while /gold is open in another tab");
 
-  await gold.getByRole("link", { name: /Start hosting/ }).click();
-  await gold.waitForURL(/\/host/);
+  await gold.getByRole("link", { name: "Sign up to host" }).click();
+  await gold.waitForURL(`${BASE}/host/signup`);
   check((await pink(gold)) === GOLD, "gold tab stays gold when you tap around");
   await gold.goto(`${BASE}/host/signup`);
   await gold.getByPlaceholder("Your name").fill("Gold Host");
