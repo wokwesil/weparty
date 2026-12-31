@@ -22,6 +22,8 @@ const a11y = async (page, name) => {
   check(bad.length === 0, `${name}: no serious accessibility problems ${bad.join(" | ")}`);
 };
 const shot = (page, name) => page.screenshot({ path: path.join(SHOTS, `${name}.png`) });
+const accent = (page) => page.locator("main").evaluate((el) => getComputedStyle(el).getPropertyValue("--color-pink").trim());
+const GOLD = "#e6b84c";
 const HOST = process.env.HOST_NAME ?? "Test Host";
 const PARTY = process.env.PARTY_NAME ?? "[TEST] Flyer Party";
 
@@ -67,12 +69,14 @@ try {
   await page.goto(`${BASE}/e/${code}`);
   await page.locator('input[name="instagram"]').waitFor();
   check((await page.getByRole("img", { name: /flyer/ }).count()) === 0, "the normal party link has no flyer");
+  check((await accent(page)) === "#ff2e88", "the normal party link keeps the first look");
 
   await page.goto(`${BASE}/e/${code}/invite`);
   const flyer = page.getByRole("img", { name: /flyer/ });
   await flyer.waitFor();
   check(await flyer.evaluate((i) => i.complete && i.naturalWidth > 0), "the invite shows the flyer");
   check((await page.locator("main").innerText()).includes(`Hosted by ${HOST} featuring We Party`), "says who hosts, featuring We Party");
+  check((await accent(page)) === GOLD, "the invite is black and gold");
   const og = await page.locator('meta[property="og:image"]').getAttribute("content");
   check(/\/api\/e\/.+\/cover/.test(og ?? "") && (await page.request.get(`${BASE}${new URL(og).pathname}`)).ok(), "the flyer is the link preview");
   check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "nothing runs off the side of the phone");
@@ -86,13 +90,16 @@ try {
   await page.getByRole("button", { name: "RSVP", exact: true }).click();
   await page.waitForURL(/\/vibe$/);
   await page.getByRole("heading", { name: "Pick your vibe" }).waitFor();
+  check((await accent(page)) === GOLD, "pick your vibe is black and gold");
   await shot(page, "3-pick-your-vibe");
   await a11y(page, "pick your vibe");
   await page.getByRole("link", { name: /Afrobeats/ }).click();
   await page.waitForURL(/\/pick\?vibe=afrobeats$/);
   check((await page.getByRole("tab", { name: /Afrobeats/ }).getAttribute("aria-selected")) === "true", "songs open on the vibe they picked");
   await page.getByRole("list", { name: /Afrobeats.* songs/ }).getByRole("button", { name: /^Add \[TEST\]/ }).first().click();
+  check((await accent(page)) === GOLD, "song picking is black and gold");
   await shot(page, "4-select-songs");
+  await a11y(page, "song picking");
   await page.getByRole("button", { name: /JOIN WITH 1 SONG/ }).click();
   await page.waitForURL(/\/party/);
   check(true, "guest is in with a song");
@@ -110,6 +117,11 @@ try {
   await page.getByRole("button", { name: /RSVP AS @kay\.dances/ }).click();
   await page.waitForURL(/\/pick$/);
   check(true, "returning guest RSVPs in one tap; vibes off goes straight to songs");
+
+  await host.request.patch(`${api}/settings`, { headers, data: { lobby: { theme: "afro-heat", background: "glow" } } });
+  const later = await phone();
+  await later.goto(`${BASE}/e/${code}/invite`);
+  check((await accent(later)) === "#ffb703", "a look the host picked wins over gold");
 } finally {
   await browser.close();
 }

@@ -54,6 +54,8 @@ Instagram (no Instagram sign-in, so handles aren't verified). Next comes "Pick
 your vibe" when the host set two or more of tonight's vibes, then song picking
 opened on that vibe.
 
+- It is black and gold, and so are the steps after it in that tab. If the host
+  picked their own lobby design or colour, that wins.
 - The flyer is also the link preview in texts and DMs.
 - The QR code and normal party link (`/e/<code>`) never show the flyer.
 - No flyer uploaded: the invite link opens the normal party page.
