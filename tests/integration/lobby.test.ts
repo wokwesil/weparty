@@ -54,6 +54,11 @@ d("Lobby looks + Upcoming Parties (database)", () => {
     expect(pub.lobby).toMatchObject({ theme: "black-card", message: "Dress to impress", dressCode: "All black", coverUrl: null });
   });
 
+  it("the flyer invite names the host's account", async () => {
+    const id = await make("[TEST] Hosted By", null);
+    expect(await m.events.hostedBy((await m.events.getEventById(id))!)).toBe("Lobby Test");
+  });
+
   it("won't list a party with no date", async () => {
     const id = await make("[TEST] No Date", null);
     await expect(

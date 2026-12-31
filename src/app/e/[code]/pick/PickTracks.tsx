@@ -26,6 +26,7 @@ export function PickTracks({
   partySongs,
   vibes = [],
   vibesOnly = false,
+  startVibe,
 }: {
   code: string;
   eventName: string;
@@ -38,6 +39,8 @@ export function PickTracks({
   partySongs: Song[];
   vibes?: VibeTag[];
   vibesOnly?: boolean;
+  /** The vibe this guest picked on the way in: its songs show first. */
+  startVibe?: string;
 }) {
   const router = useRouter();
   const [selected, setSelected] = useState<Map<string, Song>>(new Map());
@@ -173,8 +176,8 @@ export function PickTracks({
             selected={selected}
             onToggle={toggle}
             lockedIds={alreadyPicked}
-            appleFirst
-            vibes={vibes.length ? { code, tags: vibes, only: vibesOnly } : undefined}
+            appleFirst={!startVibe}
+            vibes={vibes.length ? { code, tags: vibes, only: vibesOnly, start: startVibe } : undefined}
           />
           {partySongs.length > 0 && (
             <section className="mt-6">

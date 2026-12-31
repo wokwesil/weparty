@@ -1,5 +1,6 @@
 "use client";
 import { useLayoutEffect } from "react";
+import { GOLD_PAGES } from "@/lib/look";
 
 /**
  * Puts the gold look back if React has to redraw the whole page while it
@@ -11,8 +12,8 @@ export function LookKeeper() {
     try {
       if (sessionStorage.getItem("weparty-look") === "gold") document.documentElement.dataset.look = "gold";
     } catch {
-      // Storage blocked: only /gold itself can be gold.
-      if (location.pathname === "/gold") document.documentElement.dataset.look = "gold";
+      // Storage blocked: only the gold pages themselves can be gold.
+      if (GOLD_PAGES.test(location.pathname)) document.documentElement.dataset.look = "gold";
     }
   }, []);
   return null;

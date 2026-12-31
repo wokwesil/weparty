@@ -7,7 +7,7 @@ import { currentGuest } from "@/lib/session";
 import type { Song, SongView } from "@/lib/types";
 import { PickTracks } from "./PickTracks";
 
-type Props = { params: Promise<{ code: string }> };
+type Props = { params: Promise<{ code: string }>; searchParams: Promise<{ vibe?: string | string[] }> };
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Pick your party tracks" };
 
@@ -25,7 +25,7 @@ const toSong = (s: SongView): Song => ({
   genre: s.genre,
 });
 
-export default async function PickPage({ params }: Props) {
+export default async function PickPage({ params, searchParams }: Props) {
   const event = await getEventByCode((await params).code);
   if (!event) notFound();
   if (event.status === "ended") redirect(`/e/${event.code}/replay`);
@@ -40,6 +40,7 @@ export default async function PickPage({ params }: Props) {
     .filter((q) => s.allowExplicit || !q.explicit)
     .slice(0, 6)
     .map(toSong);
+  const { vibe } = await searchParams;
   return (
     <PickTracks
       code={event.code}
@@ -53,6 +54,7 @@ export default async function PickPage({ params }: Props) {
       partySongs={partySongs}
       vibes={vibeTags(s.vibes)}
       vibesOnly={s.vibes.length > 0 && s.vibesOnly}
+      startVibe={s.vibes.find((id) => id === vibe)}
     />
   );
 }

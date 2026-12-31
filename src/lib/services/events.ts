@@ -64,6 +64,19 @@ export function toPublicEvent(e: EventRow): EventPublic {
   };
 }
 
+/** The name after "Hosted by" on the flyer invite: their brand name, or their own name if they never set a brand. */
+export async function hostedBy(e: Pick<EventRow, "org_id">) {
+  // Sign-up fills in "Kay's parties" when no brand is given, which reads wrong after "Hosted by".
+  const [row] = await sql<{ name: string }[]>`
+    select case when o.name = h.display_name || '''s parties' then h.display_name else o.name end as name
+    from organizations o
+    left join org_members m on m.org_id = o.id and m.role = 'owner'
+    left join hosts h on h.id = m.host_id
+    where o.id = ${e.org_id}
+    order by h.created_at limit 1`;
+  return row.name;
+}
+
 export function coverUrl(e: Pick<EventRow, "code" | "cover_version">) {
   return e.cover_version ? `/api/e/${e.code}/cover?v=${e.cover_version}` : null;
 }
