@@ -56,6 +56,11 @@ opened on that vibe.
 
 - It is black and gold, and so are the steps after it in that tab. If the host
   picked their own lobby design or colour, that wins.
+- It opens with a 4 second intro: "WE PARTY", "Where we control the vibes",
+  "You've been invited to <party>", then the flyer pops in. A tap or key skips
+  it. Nobody who already RSVP'd, or who turned off motion, sees it.
+- `/sample-invite` is a made-up "We Party Launch Party" to show people. It
+  saves nothing.
 - The flyer is also the link preview in texts and DMs.
 - The QR code and normal party link (`/e/<code>`) never show the flyer.
 - No flyer uploaded: the invite link opens the normal party page.

@@ -2,11 +2,12 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Backdrop, Wordmark } from "@/components/Brand";
 import { trackStep } from "@/lib/device";
 import { TermsNote } from "../join/TermsNote";
 import { useJoin } from "../join/useJoin";
+import { InviteIntro } from "./InviteIntro";
 
 export function InviteForm({
   code,
@@ -19,6 +20,7 @@ export function InviteForm({
   dressCode,
   next,
   goingAs,
+  onSample,
 }: {
   code: string;
   eventName: string;
@@ -32,17 +34,24 @@ export function InviteForm({
   next: "vibe" | "pick";
   /** Set when this phone already RSVP'd: the invite then just shows the details. */
   goingAs: string | null;
+  /** The sample invite: an RSVP calls this and nothing is saved. */
+  onSample?: () => void;
 }) {
   const router = useRouter();
   const [ig, setIg] = useState("");
+  // Someone who already RSVP'd is here for the details, so they skip the intro.
+  const [intro, setIntro] = useState<"play" | "skipped" | "none">(goingAs ? "none" : "play");
+  const skip = useCallback(() => setIntro("skipped"), []);
   const { saved, showSaved, busy, error, join, joinSaved, useAnother } = useJoin({
     code,
     onJoined: () => router.push(`/e/${code}/${next}`),
   });
 
   useEffect(() => {
-    if (!goingAs) trackStep(code, "scanned");
-  }, [code, goingAs]);
+    if (!goingAs && !onSample) trackStep(code, "scanned");
+    // Only when the invite opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code]);
 
   // The guest's own clock and time zone, so it is filled in on their phone.
   const [when, setWhen] = useState<string | null>(null);
@@ -54,11 +63,12 @@ export function InviteForm({
   return (
     <main className="relative mx-auto flex min-h-dvh max-w-md flex-col gap-4 px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))]">
       <Backdrop />
+      {intro === "play" && <InviteIntro eventName={eventName} onSkip={skip} />}
       <header className="text-center">
         <Wordmark />
       </header>
 
-      <img src={flyerUrl} alt={`${eventName} flyer`} className="mx-auto max-h-[44dvh] max-w-full rounded-2xl object-contain ring-1 ring-white/15" />
+      <img key={intro} src={flyerUrl} alt={`${eventName} flyer`} data-intro={intro} className="invite-flyer mx-auto max-h-[44dvh] max-w-full rounded-2xl object-contain ring-1 ring-white/15" />
 
       <section className="text-center">
         <h1 className="font-display text-2xl font-black leading-tight break-words">{eventName}</h1>
@@ -77,7 +87,7 @@ export function InviteForm({
           <Link href={`/e/${code}/${next}`} className="btn btn-primary w-full py-4 text-lg">SELECT SONGS</Link>
           <Link href={`/e/${code}/party`} className="tap text-sm text-muted hover:text-white">See the live queue</Link>
         </section>
-      ) : showSaved && saved ? (
+      ) : showSaved && saved && !onSample ? (
         <section className="flex flex-col gap-3">
           {error && <ErrorNote text={error} />}
           <button className="btn btn-primary w-full py-4 text-lg" onClick={joinSaved} disabled={busy}>
@@ -91,6 +101,7 @@ export function InviteForm({
           className="flex flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault();
+            if (onSample) return onSample();
             join({ displayName: "", instagram: ig, photo: null });
           }}
         >

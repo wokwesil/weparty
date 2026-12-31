@@ -74,6 +74,12 @@ try {
   await page.goto(`${BASE}/e/${code}/invite`);
   const flyer = page.getByRole("img", { name: /flyer/ });
   await flyer.waitFor();
+  const intro = page.locator(".invite-intro");
+  check(await intro.isVisible(), "the invite opens on the intro");
+  check(/WE\s*PARTY[\s\S]*Where we\s*control\s*the vibes[\s\S]*You've been invited to/i.test(await intro.innerText()), "the intro says who we are and what they're invited to");
+  await intro.waitFor({ state: "hidden", timeout: 8000 });
+  await page.waitForTimeout(700);
+  check(await flyer.evaluate((i) => getComputedStyle(i).opacity === "1"), "then the flyer pops in");
   check(await flyer.evaluate((i) => i.complete && i.naturalWidth > 0), "the invite shows the flyer");
   check((await page.locator("main").innerText()).includes(`Hosted by ${HOST} featuring We Party`), "says who hosts, featuring We Party");
   check((await accent(page)) === GOLD, "the invite is black and gold");
@@ -105,6 +111,7 @@ try {
   check(true, "guest is in with a song");
   await page.goto(`${BASE}/e/${code}/invite`);
   await page.getByText("You're on the list").waitFor();
+  check((await page.locator(".invite-intro").count()) === 0, "no intro for someone who already RSVP'd");
   check(true, "opening the invite again shows they're on the list");
 
   const people = (await (await host.request.get(`${api}/state`)).json()).people;
@@ -117,6 +124,27 @@ try {
   await page.getByRole("button", { name: /RSVP AS @kay\.dances/ }).click();
   await page.waitForURL(/\/pick$/);
   check(true, "returning guest RSVPs in one tap; vibes off goes straight to songs");
+
+  const sample = await phone();
+  await sample.goto(`${BASE}/sample-invite`);
+  await sample.locator(".invite-intro").click();
+  await sample.locator(".invite-intro").waitFor({ state: "detached", timeout: 1000 });
+  check(true, "a tap skips the intro");
+  const posts = [];
+  sample.on("request", (r) => /\/api\/e\//.test(r.url()) && posts.push(r.url()));
+  await sample.locator('input[name="instagram"]').fill("someone");
+  await sample.waitForTimeout(800);
+  await shot(sample, "sample");
+  await a11y(sample, "sample");
+  await sample.getByRole("button", { name: "RSVP", exact: true }).click();
+  await sample.getByRole("button", { name: /Afrobeats/ }).click();
+  await sample.getByRole("button", { name: "PLAY IT AGAIN" }).click();
+  await sample.locator(".invite-intro").waitFor();
+  check(posts.length === 0, "the sample runs start to finish and saves nothing");
+
+  const still = await (await browser.newContext({ ...devices["iPhone 13"], reducedMotion: "reduce" })).newPage();
+  await still.goto(`${BASE}/sample-invite`);
+  check(!(await still.locator(".invite-intro").isVisible()), "no intro for people who turned off motion");
 
   await host.request.patch(`${api}/settings`, { headers, data: { lobby: { theme: "afro-heat", background: "glow" } } });
   const later = await phone();

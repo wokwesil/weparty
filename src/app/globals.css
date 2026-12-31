@@ -432,3 +432,91 @@ html[data-look="gold"] .gold-only {
   82% { transform: translate(0, -4px) scale(1.015); }
   100% { opacity: 1; transform: none; }
 }
+
+/*
+ * Flyer invite intro (InviteIntro.tsx), about 4 seconds:
+ *   WE / PARTY, then WHERE WE / CONTROL / THE VIBES, then the party's name.
+ *   Each word slams in on its own beat, then the flyer pops out at you.
+ * Runs without JavaScript. Skipped for people who turned off motion.
+ */
+.invite-intro {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .invite-intro {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: block;
+    overflow: hidden;
+    cursor: pointer;
+    background: radial-gradient(circle at 50% 45%, var(--color-panel), var(--color-night) 70%);
+    animation: invite-out 0.3s 4s ease-in both;
+  }
+  .invite-beat {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 0 1.25rem;
+    text-align: center;
+    font-family: var(--font-display);
+    font-weight: 900;
+    font-size: clamp(2.5rem, 13vw, 6rem);
+    line-height: 1.05;
+  }
+  .invite-beat-1 {
+    font-size: clamp(3.5rem, 19vw, 9rem);
+    animation: invite-gone 0.15s 1.15s both;
+  }
+  .invite-beat-2 {
+    animation: invite-gone 0.15s 2.45s both;
+  }
+  .invite-word {
+    max-width: 100%;
+    overflow-wrap: break-word;
+    animation: invite-slam 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+    animation-delay: var(--at);
+  }
+  .invite-small {
+    margin-bottom: 0.75rem;
+    font-family: var(--font-sans, inherit);
+    font-size: 1.125rem;
+    font-weight: 600;
+  }
+  .invite-name {
+    font-size: clamp(2rem, 11vw, 5rem);
+    text-wrap: balance;
+  }
+  .invite-beat-1 { --at: 0.15s; }
+  .invite-beat-1 .invite-word-2 { --at: 0.5s; }
+  .invite-beat-2 { --at: 1.3s; }
+  .invite-beat-2 .invite-word-2 { --at: 1.6s; }
+  .invite-beat-2 .invite-word-3 { --at: 1.9s; }
+  .invite-beat-3 { --at: 2.6s; }
+  .invite-beat-3 .invite-word-2 { --at: 2.95s; }
+
+  .invite-flyer[data-intro="play"] {
+    animation: flyer-pop 0.7s 4.05s ease-out both;
+  }
+  .invite-flyer[data-intro="skipped"] {
+    animation: flyer-pop 0.7s ease-out both;
+  }
+}
+@keyframes invite-slam {
+  from { opacity: 0; transform: scale(2.4); }
+}
+@keyframes invite-gone {
+  to { opacity: 0; transform: scale(0.8); }
+}
+@keyframes invite-out {
+  to { opacity: 0; visibility: hidden; }
+}
+@keyframes flyer-pop {
+  0% { opacity: 0; transform: scale(0.2) rotate(-8deg); }
+  50% { opacity: 1; transform: scale(1.12) rotate(2deg); }
+  72% { transform: scale(0.96) rotate(-1deg); }
+  100% { opacity: 1; transform: none; }
+}

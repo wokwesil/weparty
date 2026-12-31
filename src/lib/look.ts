@@ -1,5 +1,5 @@
 /** Pages that turn their browser tab gold. */
-export const GOLD_PAGES = /^\/(gold|e\/[^/]+\/invite)\/?$/;
+export const GOLD_PAGES = /^\/(gold|sample-invite|e\/[^/]+\/invite)\/?$/;
 
 /**
  * The site has two looks to compare: the original neon one, and black and gold.
@@ -7,6 +7,7 @@ export const GOLD_PAGES = /^\/(gold|e\/[^/]+\/invite)\/?$/;
  *   /       neon (unchanged)
  *   /gold   black and gold
  *   /e/<code>/invite   black and gold too, and so are the steps after it
+ *   /sample-invite     the same, with a made-up party
  *
  * Opening /gold keeps that browser tab gold while you move around the app.
  * It is per tab on purpose, so the two links can sit side by side on one
