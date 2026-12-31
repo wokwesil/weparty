@@ -18,6 +18,7 @@ import type { QueueSnapshot, Song, SongView } from "@/lib/types";
 import { useLiveData } from "@/lib/useLive";
 import { CrowdPulse, DjBooth, DjModePanel, type Block } from "./DjBooth";
 import { OfftrackPanel } from "./OfftrackPanel";
+import { InvitePanel } from "./InvitePanel";
 import { LobbyPanel } from "./LobbyPanel";
 import { VibesPanel } from "./VibesPanel";
 
@@ -36,9 +37,9 @@ type HostState = {
 };
 
 type Details = { name: string; venueName: string; description: string; startsAt: string; replayAppleUrl: string };
-type Panel = "queue" | "pulse" | "lobby" | "vibes" | "dj" | "guests" | "settings" | "share" | "apple";
+type Panel = "queue" | "pulse" | "invite" | "lobby" | "vibes" | "dj" | "guests" | "settings" | "share" | "apple";
 
-export function ControlRoom(props: { eventId: string; code: string; joinUrl: string; initial: Details; role: string }) {
+export function ControlRoom(props: { eventId: string; code: string; joinUrl: string; initial: Details; role: string; hostName: string }) {
   return (
     <ToastProvider>
       <MotionConfig reducedMotion="user">
@@ -48,7 +49,7 @@ export function ControlRoom(props: { eventId: string; code: string; joinUrl: str
   );
 }
 
-function Room({ eventId, code, joinUrl, initial }: { eventId: string; code: string; joinUrl: string; initial: Details; role: string }) {
+function Room({ eventId, code, joinUrl, initial, hostName }: { eventId: string; code: string; joinUrl: string; initial: Details; role: string; hostName: string }) {
   const toast = useToast();
   const router = useRouter();
   const [panel, setPanel] = useState<Panel>("queue");
@@ -139,6 +140,7 @@ function Room({ eventId, code, joinUrl, initial }: { eventId: string; code: stri
           [
             ["queue", dj ? `Booth${s.stats.pending ? ` (${s.stats.pending})` : ""}` : "Live queue"],
             ...(dj ? [["pulse", "Crowd Pulse"]] : []),
+            ["invite", "💌 Flyer invite"],
             ["lobby", "🎨 Lobby look"],
             ["vibes", data.settings.vibes.length ? `Tonight's vibes (${data.settings.vibes.length})` : "Tonight's vibes"],
             ["dj", dj ? "DJ settings" : "DJ Mode"],
@@ -165,6 +167,17 @@ function Room({ eventId, code, joinUrl, initial }: { eventId: string; code: stri
       )}
       {panel === "pulse" && dj && (
         <CrowdPulse eventId={eventId} version={`${s.stats.votes}:${s.stats.songs}:${s.stats.pending}`} act={act} />
+      )}
+      {panel === "invite" && (
+        <InvitePanel
+          eventId={eventId}
+          eventName={s.event.name}
+          joinUrl={joinUrl}
+          settings={data.settings}
+          coverUrl={s.event.lobby.coverUrl}
+          hostName={hostName}
+          onSaved={refresh}
+        />
       )}
       {panel === "lobby" && (
         <LobbyPanel

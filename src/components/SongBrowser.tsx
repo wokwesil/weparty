@@ -20,7 +20,7 @@ import { getVibe, songFitsAnyVibe, songFitsVibe, type VibeTag } from "@/lib/vibe
 type Mode = "search" | "apple";
 
 /** Tonight's vibes, for guests at a party (hosts don't pass this). */
-export type VibeOptions = { code: string; tags: VibeTag[]; only: boolean };
+export type VibeOptions = { code: string; tags: VibeTag[]; only: boolean; start?: string };
 
 /** Search Apple Music (or the free Apple catalog fallback), or browse your own Apple Music library. */
 export function SongBrowser({
@@ -384,7 +384,7 @@ const ANY = "any";
 
 function VibeSearchPane(props: Parameters<typeof SongBrowser>[0] & { vibes: VibeOptions }) {
   const { vibes } = props;
-  const [active, setActive] = useState<string>(vibes.tags[0].id);
+  const [active, setActive] = useState<string>(vibes.start ?? vibes.tags[0].id);
   const [q, setQ] = useState("");
   const [results, setResults] = useState<Song[]>([]);
   const [crates, setCrates] = useState<Record<string, Song[] | "loading" | "error">>({});

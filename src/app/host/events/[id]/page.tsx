@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { normalizeSettings } from "@/lib/ranking";
-import { getEventById } from "@/lib/services/events";
+import { getEventById, hostedBy } from "@/lib/services/events";
 import { requireEventRole } from "@/lib/services/hosts";
 import { eventJoinUrl } from "@/lib/urls";
 import { requireHostPage } from "../../auth";
@@ -33,6 +33,7 @@ export default async function ControlRoomPage({ params }: Props) {
         replayAppleUrl: event.replay_apple_playlist_url ?? "",
       }}
       role={role}
+      hostName={await hostedBy(event)}
     />
   );
 }

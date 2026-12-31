@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 /* eslint-disable @next/next/no-img-element */
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -8,9 +7,11 @@ import { VibeChips } from "@/components/VibeChips";
 import { DjSpotlight } from "@/components/DjSpotlight";
 import { HowItWorksCompact } from "@/components/HowItWorks";
 import { PreParty } from "@/components/PreParty";
-import { ApiError, apiFetch, resizeImage } from "@/lib/client";
-import { blobToDataUrl, dataUrlToBlob, forgetProfile, getSavedProfile, saveProfile, trackStep, type SavedProfile } from "@/lib/device";
+import { apiFetch, resizeImage } from "@/lib/client";
+import { trackStep } from "@/lib/device";
 import type { EventPublic } from "@/lib/types";
+import { TermsNote } from "./TermsNote";
+import { useJoin } from "./useJoin";
 
 /**
  * One-screen join: Instagram (required), display name and photo (optional).
@@ -43,25 +44,21 @@ export function JoinForm({
   lockCount?: number;
 }) {
   const router = useRouter();
-  const [saved, setSaved] = useState<SavedProfile | null>(null);
-  const [useSaved, setUseSaved] = useState(false);
   const [name, setName] = useState("");
   const [ig, setIg] = useState("");
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const from = invitedBy?.code;
+  const { saved, showSaved, busy, error, setError, join, joinSaved, useAnother, forget } = useJoin({
+    code,
+    from,
+    onJoined: () => router.replace(`/e/${code}/pick`),
+  });
 
   useEffect(() => {
     trackStep(code, "scanned");
     if (from) apiFetch(`/api/e/${code}/share`, { method: "POST", json: { kind: "scan", from } }).catch(() => {});
-    const p = getSavedProfile();
-    if (p) {
-      setSaved(p);
-      setUseSaved(true);
-    }
     // (No prefetch of the pick page here: before joining it would cache a redirect back to this screen.)
   }, [code, from]);
 
@@ -80,43 +77,9 @@ export function JoinForm({
     }
   };
 
-  const join = async (profile: { displayName: string; instagram: string; photo: Blob | null; photoDataUrl?: string | null }) => {
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await apiFetch<{ guest: { instagram: string; displayName: string } }>(`/api/e/${code}/join`, {
-        method: "POST",
-        json: { displayName: profile.displayName, instagram: profile.instagram, from },
-      });
-      trackStep(code, "profile");
-      if (profile.photo) {
-        await fetch(`/api/e/${code}/me/avatar`, { method: "POST", body: profile.photo, headers: { "Content-Type": "image/jpeg" } }).catch(() => {});
-      }
-      // Remember this profile on this phone so the next party is one tap.
-      const photoDataUrl = profile.photoDataUrl ?? (profile.photo ? await blobToDataUrl(profile.photo).catch(() => null) : null);
-      saveProfile({ displayName: res.guest.displayName, instagram: res.guest.instagram, photo: photoDataUrl });
-      router.replace(`/e/${code}/pick`);
-    } catch (err) {
-      const e = err as ApiError;
-      setError(
-        e.code === "instagram_taken" && useSaved
-          ? `${e.message} Or join with a different handle below.`
-          : e.message,
-      );
-      if (e.code === "instagram_taken") setUseSaved(false);
-      setBusy(false);
-    }
-  };
-
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     join({ displayName: name, instagram: ig, photo });
-  };
-
-  const joinSaved = async () => {
-    if (!saved) return;
-    const blob = saved.photo ? await dataUrlToBlob(saved.photo).catch(() => null) : null;
-    join({ displayName: saved.displayName, instagram: saved.instagram, photo: blob, photoDataUrl: saved.photo });
   };
 
   const igClean = ig.trim().replace(/^@/, "");
@@ -130,13 +93,6 @@ export function JoinForm({
       </header>
 
       <section className="mt-6">
-        {lobby?.coverUrl && (
-          <img
-            src={lobby.coverUrl}
-            alt={`${eventName} flyer`}
-            className="mb-5 max-h-[58dvh] w-full rounded-3xl bg-black object-contain shadow-[0_12px_40px_-12px_var(--color-pink)] ring-1 ring-white/15"
-          />
-        )}
         <p className="text-[11px] font-semibold tracking-[0.35em] text-muted uppercase">{invitedBy ? <><span className="text-sm tracking-normal text-white normal-case">@{invitedBy.instagram}</span> invited you to</> : <>You&apos;re invited to</>}</p>
         <h1 className="mt-1 font-display text-3xl font-black leading-tight break-words">{eventName}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
@@ -157,7 +113,7 @@ export function JoinForm({
         )}
         <PreParty startsAt={startsAt} lockCount={lockCount} className="mt-4" />
         <VibeChips vibes={vibes} className="mt-3" />
-        {!(useSaved && saved) && <HowItWorksCompact maxPicks={maxPicks} />}
+        {!showSaved && <HowItWorksCompact maxPicks={maxPicks} />}
       </section>
 
       {!submissionsOpen && (
@@ -166,7 +122,7 @@ export function JoinForm({
         </p>
       )}
 
-      {useSaved && saved ? (
+      {showSaved && saved ? (
         <section className="mt-6 flex flex-1 flex-col">
           <div className="glass flex items-center gap-4 rounded-3xl p-4">
             {saved.photo ? (
@@ -189,10 +145,7 @@ export function JoinForm({
             </button>
             <button
               className="py-2 text-sm text-muted underline-offset-4 hover:text-white hover:underline"
-              onClick={() => {
-                setUseSaved(false);
-                setError(null);
-              }}
+              onClick={useAnother}
             >
               Not you? Use a different profile
             </button>
@@ -261,22 +214,12 @@ export function JoinForm({
             <TermsNote />
           </div>
           {saved && (
-            <button type="button" className="text-xs text-muted underline" onClick={() => { forgetProfile(); setSaved(null); }}>
+            <button type="button" className="text-xs text-muted underline" onClick={forget}>
               Forget my saved profile on this phone
             </button>
           )}
         </form>
       )}
     </main>
-  );
-}
-
-function TermsNote() {
-  return (
-    <p className="mt-2 text-center text-xs text-muted">
-      By joining you agree to the{" "}
-      <Link href="/terms" className="underline underline-offset-2 hover:text-white">Terms</Link> and{" "}
-      <Link href="/privacy" className="underline underline-offset-2 hover:text-white">Privacy policy</Link>.
-    </p>
   );
 }

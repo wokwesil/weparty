@@ -45,6 +45,24 @@ than 8 hours ago drop off automatically.
 
 Linked from the home page ("See upcoming parties") and the footer.
 
+## Flyer invite (host control room → "💌 Flyer invite")
+
+The host uploads the party flyer and sends one link, `/e/<code>/invite`, with
+the party code already in it. Guests see We Party on top, the flyer, "Hosted by
+<host> featuring We Party", the date and venue, and RSVP by typing their
+Instagram (no Instagram sign-in, so handles aren't verified). Next comes "Pick
+your vibe" when the host set two or more of tonight's vibes, then song picking
+opened on that vibe.
+
+- The flyer is also the link preview in texts and DMs.
+- The QR code and normal party link (`/e/<code>`) never show the flyer.
+- No flyer uploaded: the invite link opens the normal party page.
+- Someone who already RSVP'd sees the flyer and details again, not the form.
+- An RSVP makes the person a guest of the party, so it shows in the Guests tab.
+- "Hosted by" is the brand on the host's account, or their own name without one.
+
+Browser test: `tests/e2e/invite-flow.mjs`.
+
 ## Tests
 
 - `tests/unit/lobby.test.ts`: cleaning host input, every theme complete, readable button text.
