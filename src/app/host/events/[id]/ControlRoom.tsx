@@ -18,6 +18,7 @@ import type { QueueSnapshot, Song, SongView } from "@/lib/types";
 import { useLiveData } from "@/lib/useLive";
 import { CrowdPulse, DjBooth, DjModePanel, type Block } from "./DjBooth";
 import { OfftrackPanel } from "./OfftrackPanel";
+import { KickbackPanel } from "./KickbackPanel";
 import { InvitePanel } from "./InvitePanel";
 import { LobbyPanel } from "./LobbyPanel";
 import { VibesPanel } from "./VibesPanel";
@@ -37,7 +38,7 @@ type HostState = {
 };
 
 type Details = { name: string; venueName: string; description: string; startsAt: string; replayAppleUrl: string };
-type Panel = "queue" | "pulse" | "invite" | "lobby" | "vibes" | "dj" | "guests" | "settings" | "share" | "apple";
+type Panel = "queue" | "pulse" | "invite" | "lobby" | "vibes" | "dj" | "kickback" | "guests" | "settings" | "share" | "apple";
 
 export function ControlRoom(props: { eventId: string; code: string; joinUrl: string; initial: Details; role: string; hostName: string }) {
   return (
@@ -92,6 +93,7 @@ function Room({ eventId, code, joinUrl, initial, hostName }: { eventId: string; 
   const { snapshot: s } = data;
   const ended = s.event.status === "ended";
   const dj = data.settings.djMode;
+  const kickback = data.settings.kickback;
 
   return (
     <main className={`mx-auto min-h-dvh max-w-6xl px-3 pb-20 pt-3 sm:px-6 ${dj ? "bg-black" : ""}`}>
@@ -99,7 +101,7 @@ function Room({ eventId, code, joinUrl, initial, hostName }: { eventId: string; 
         <Link href="/host" className="tap text-sm text-muted hover:text-white">← Events</Link>
         <Wordmark size="sm" />
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-black tracking-[0.3em] text-lime uppercase">{dj ? "DJ Booth" : "Control room"}</p>
+          <p className="text-[11px] font-black tracking-[0.3em] text-lime uppercase">{dj ? "DJ Booth" : kickback ? "Kickback Mode" : "Control room"}</p>
           <p className="truncate font-bold">{s.event.name}</p>
           <p className="flex items-center gap-2 text-xs text-muted">
             <StatusPill status={s.event.status} open={s.event.submissionsOpen} />
@@ -144,6 +146,7 @@ function Room({ eventId, code, joinUrl, initial, hostName }: { eventId: string; 
             ["lobby", "🎨 Lobby look"],
             ["vibes", data.settings.vibes.length ? `Tonight's vibes (${data.settings.vibes.length})` : "Tonight's vibes"],
             ["dj", dj ? "DJ settings" : "DJ Mode"],
+            ["kickback", kickback ? "🔥 Kickback Mode: on" : "🔥 Kickback Mode"],
             ["guests", `Guests (${data.people.length})${data.reports.length ? ` · ⚠ ${new Set(data.reports.map((r) => r.guestId)).size}` : ""}`],
             ["settings", "Party shuffle settings"],
             ["share", "QR, details & export"],
@@ -197,10 +200,11 @@ function Room({ eventId, code, joinUrl, initial, hostName }: { eventId: string; 
       {panel === "dj" && (
         <DjModePanel eventId={eventId} settings={data.settings} blocks={data.blocks} djPhotoUrl={data.djPhotoUrl} onSaved={refresh} />
       )}
+      {panel === "kickback" && <KickbackPanel eventId={eventId} settings={data.settings} onSaved={refresh} />}
       {panel === "queue" && !dj && (
         <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
           <div className="flex flex-col gap-4">
-            <NowPlayingHost s={s} busy={busy} ended={ended} act={act} />
+            <NowPlayingHost s={s} kickback={kickback} busy={busy} ended={ended} act={act} />
             <section>
               <div className="mb-2 flex items-center justify-between">
                 <h2 className="text-xs font-bold tracking-[0.3em] text-muted uppercase">Up next · live queue</h2>
@@ -281,8 +285,8 @@ function Room({ eventId, code, joinUrl, initial, hostName }: { eventId: string; 
         <OfftrackPanel eventId={eventId} code={code} snapshot={s} livePlaylistId={data.liveApplePlaylistId} onChanged={refresh} />
       )}
 
-      {/* Built-in WeParty player (backup to Offtrack). Renders nothing unless FEATURE_HOST_PLAYER=1. */}
-      <HostPlayer eventId={eventId} snapshot={s} onChanged={refresh} />
+      {/* Built-in WeParty player (backup to Offtrack). Shows in Kickback Mode, or when FEATURE_HOST_PLAYER=1. */}
+      <HostPlayer eventId={eventId} snapshot={s} kickback={kickback} onChanged={refresh} />
 
       <AnimatePresence>
         {adding && (
@@ -336,7 +340,7 @@ function ConfirmButton({ children, confirmLabel, onConfirm, className, disabled 
   );
 }
 
-function NowPlayingHost({ s, busy, ended, act }: { s: QueueSnapshot; busy: boolean; ended: boolean; act: (b: Record<string, unknown>, m?: string) => void }) {
+function NowPlayingHost({ s, kickback, busy, ended, act }: { s: QueueSnapshot; kickback: boolean; busy: boolean; ended: boolean; act: (b: Record<string, unknown>, m?: string) => void }) {
   const np = s.nowPlaying;
   const next = s.queue[0];
   return (
@@ -356,7 +360,7 @@ function NowPlayingHost({ s, busy, ended, act }: { s: QueueSnapshot; busy: boole
           </div>
         </div>
       ) : (
-        <p className="mt-2 text-sm text-white/80">Nothing is playing. Tap “Start next song” when the DJ plays the first track.</p>
+        <p className="mt-2 text-sm text-white/80">{kickback ? "Nothing is playing. Tap “Start the kickback” at the bottom and the crowd's songs play by themselves." : "Nothing is playing. Tap “Start next song” when the DJ plays the first track."}</p>
       )}
       {!ended && (
         <div className="mt-4 flex flex-wrap gap-2">
@@ -524,7 +528,7 @@ function SettingsPanel({ eventId, settings, onSaved }: { eventId: string; settin
       const res = await apiFetch<{ settings: PartySettings }>(`/api/host/events/${eventId}/settings`, {
         method: "PATCH",
         // Tonight's vibes are saved from their own tab: don't send a stale copy from here.
-        json: { ...s, vibes: undefined, vibesOnly: undefined, vibePrices: undefined },
+        json: { ...s, djMode: undefined, kickback: undefined, vibes: undefined, vibesOnly: undefined, vibePrices: undefined },
       });
       setS(res.settings);
       toast("Settings saved. The queue re-ranked.", "success");

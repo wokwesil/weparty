@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Artwork } from "@/components/Artwork";
 import { useToast } from "@/components/Toast";
 import { apiFetch, formatDuration } from "@/lib/client";
-import { connectAppleMusic, isHostPlayerEnabled, PlaybackState } from "@/lib/musickit";
+import { AUTO_SKIP_MS, FADE_IN_S, fadeLevel, FADE_TICK_MS, shouldMoveOn } from "@/lib/fade";
+import { connectAppleMusic, isAppleMusicAvailable, isHostPlayerEnabled, PlaybackState } from "@/lib/musickit";
 import type { QueueSnapshot } from "@/lib/types";
 
 type MK = Awaited<ReturnType<typeof connectAppleMusic>>;
@@ -17,8 +18,12 @@ type MK = Awaited<ReturnType<typeof connectAppleMusic>>;
  * - Follows WeParty's "Now playing": when a song ends it moves the queue to the
  *   next song, and if someone taps "Next song" in the control room the player follows.
  * - Run it on ONE screen only, and not at the same time as Offtrack.
+ *
+ * Kickback Mode (settings.kickback) uses this same player with no DJ or host needed:
+ * songs fade out and in, songs that can't play are skipped, and if the queue runs dry
+ * the music starts again as soon as somebody adds a song.
  */
-export function HostPlayer({ eventId, snapshot, onChanged }: { eventId: string; snapshot: QueueSnapshot; onChanged: () => void }) {
+export function HostPlayer({ eventId, snapshot, kickback = false, onChanged }: { eventId: string; snapshot: QueueSnapshot; kickback?: boolean; onChanged: () => void }) {
   const toast = useToast();
   const [enabled, setEnabled] = useState(false);
   const [on, setOn] = useState(false);
@@ -33,13 +38,15 @@ export function HostPlayer({ eventId, snapshot, onChanged }: { eventId: string; 
   const advancingRef = useRef<string | null>(null); // queue item id we already moved past
   const snapRef = useRef(snapshot);
   snapRef.current = snapshot;
+  const volumeRef = useRef(1); // the volume the host chose (fades go up to this, never past it)
+  const songStartRef = useRef(0); // when the current song really started, for the fade-in
 
   const np = snapshot.nowPlaying;
   const ended = snapshot.event.status === "ended";
 
   useEffect(() => {
-    isHostPlayerEnabled().then(setEnabled).catch(() => setEnabled(false));
-  }, []);
+    (kickback ? isAppleMusicAvailable() : isHostPlayerEnabled()).then(setEnabled).catch(() => setEnabled(false));
+  }, [kickback]);
 
   /** Move WeParty's queue on from `fromId`, unless someone already did. */
   const advance = useCallback(
@@ -83,6 +90,46 @@ export function HostPlayer({ eventId, snapshot, onChanged }: { eventId: string; 
     };
   }, [on, advance, toast]);
 
+  // Kickback Mode: fade each song in and out, and move on just before the silence.
+  useEffect(() => {
+    const mk = mkRef.current;
+    if (!on || !kickback || !mk) return;
+    const t = setInterval(() => {
+      if (mk.playbackState !== PlaybackState.playing || !loadedRef.current) return;
+      if (!songStartRef.current) songStartRef.current = Date.now();
+      const left = (mk.currentPlaybackDuration || 0) - (mk.currentPlaybackTime || 0);
+      const known = mk.currentPlaybackDuration > 0;
+      const since = (Date.now() - songStartRef.current) / 1000;
+      mk.volume = volumeRef.current * fadeLevel(since, known ? left : Infinity);
+      // The first moments can still show the last song's time, so never move on that early.
+      if (known && since > FADE_IN_S && shouldMoveOn(mk.currentPlaybackTime, left)) void advance(loadedRef.current);
+    }, FADE_TICK_MS);
+    return () => {
+      clearInterval(t);
+      mk.volume = volumeRef.current;
+    };
+  }, [on, kickback, advance]);
+
+  // Kickback Mode: the queue ran dry and somebody just added a song, so start again.
+  const waiting = snapshot.queue[0]?.id ?? null;
+  useEffect(() => {
+    if (on && kickback && !np && waiting && !ended) void advance(null);
+  }, [on, kickback, np, waiting, ended, advance]);
+
+  // Kickback Mode: a song Apple can't play is skipped so the party never goes quiet.
+  useEffect(() => {
+    if (!on || !kickback || !unplayable || !np) return;
+    const t = setTimeout(async () => {
+      try {
+        await apiFetch(`/api/host/events/${eventId}/queue`, { method: "POST", json: { type: "skip", itemId: np.id } });
+        onChanged();
+      } catch (e) {
+        toast((e as Error).message, "error");
+      }
+    }, AUTO_SKIP_MS);
+    return () => clearTimeout(t);
+  }, [on, kickback, unplayable, np, eventId, onChanged, toast]);
+
   // Keep the player on WeParty's "Now playing" song.
   useEffect(() => {
     const mk = mkRef.current;
@@ -90,11 +137,14 @@ export function HostPlayer({ eventId, snapshot, onChanged }: { eventId: string; 
     if (!np) {
       if (loadedRef.current) mk.stop();
       loadedRef.current = null;
+      setUnplayable(null);
       return;
     }
     if (np.id === loadedRef.current) return;
     loadedRef.current = np.id;
     advancingRef.current = null;
+    songStartRef.current = 0;
+    if (kickback) mk.volume = 0; // the fade brings it up
     if (!/^\d+$/.test(np.appleSongId)) {
       // Not an Apple Music catalog song (e.g. test data), so Apple can't play it.
       mk.stop();
@@ -105,7 +155,7 @@ export function HostPlayer({ eventId, snapshot, onChanged }: { eventId: string; 
     mk.setQueue({ song: np.appleSongId, startPlaying: true }).catch(() =>
       toast(`Apple Music couldn't play “${np.title}”. Tap Skip to move on.`, "error"),
     );
-  }, [on, np, toast]);
+  }, [on, np, kickback, toast]);
 
   // Keep the screen awake while the player is on (where the browser allows it).
   useEffect(() => {
@@ -135,7 +185,8 @@ export function HostPlayer({ eventId, snapshot, onChanged }: { eventId: string; 
     try {
       const mk = await connectAppleMusic();
       mkRef.current = mk;
-      setVolume(mk.volume ?? 1);
+      volumeRef.current = mk.volume || 1;
+      setVolume(volumeRef.current);
       loadedRef.current = null;
       setOn(true);
       if (!snapRef.current.nowPlaying) await advance(null);
@@ -158,21 +209,24 @@ export function HostPlayer({ eventId, snapshot, onChanged }: { eventId: string; 
   return (
     <section className="glass sticky bottom-3 z-30 mt-4 flex flex-col gap-3 rounded-3xl bg-night-2/95 p-4 shadow-2xl backdrop-blur-xl" aria-label="WeParty player">
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-xs font-bold tracking-[0.3em] text-muted uppercase">WeParty player</span>
-        <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] text-amber-100">Backup to Offtrack</span>
+        <span className="text-xs font-bold tracking-[0.3em] text-muted uppercase">{kickback ? "🔥 Kickback Mode" : "WeParty player"}</span>
+        {!kickback && <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] text-amber-100">Backup to Offtrack</span>}
+        {kickback && on && <span className="rounded-full bg-lime/15 px-2 py-0.5 text-[11px] text-lime">Running by itself</span>}
         <div className="flex-1" />
         {on ? (
           <button className="btn btn-ghost px-3 py-1.5 text-xs" onClick={stop}>Turn player off</button>
         ) : (
           <button className="btn btn-primary px-3 py-1.5 text-sm" disabled={busy} onClick={start}>
-            {busy ? "Connecting…" : "▶ Play the queue here"}
+            {busy ? "Connecting…" : kickback ? "▶ Start the kickback" : "▶ Play the queue here"}
           </button>
         )}
       </div>
 
       {!on && (
         <p className="text-xs text-muted">
-          Plays the WeParty queue on this screen with your Apple Music (needs your own Apple Music subscription). Plug this laptop or iPad into the speakers. Use it on one screen only, and not while Offtrack is playing.
+          {kickback
+            ? "Connect your Apple Music (you need a paid plan, your guests don't), plug this laptop into the speakers, and leave this page open. The crowd adds and votes, and each song fades out as the next one comes up."
+            : "Plays the WeParty queue on this screen with your Apple Music (needs your own Apple Music subscription). Plug this laptop or iPad into the speakers. Use it on one screen only, and not while Offtrack is playing."}
         </p>
       )}
 
@@ -182,7 +236,7 @@ export function HostPlayer({ eventId, snapshot, onChanged }: { eventId: string; 
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold">{np ? np.title : "Queue is empty"}</p>
             <p className="truncate text-xs text-muted">
-              {np ? np.artist : "Add songs or wait for guests to pick some, then tap Play."}
+              {np ? np.artist : kickback ? "The music starts again as soon as somebody adds a song." : "Add songs or wait for guests to pick some, then tap Play."}
               {np && time.total > 0 ? ` · ${formatDuration(time.now * 1000)} / ${formatDuration(time.total * 1000)}` : ""}
             </p>
             {np && time.total > 0 && (
@@ -190,7 +244,7 @@ export function HostPlayer({ eventId, snapshot, onChanged }: { eventId: string; 
                 <div className="h-full bg-pink" style={{ width: `${Math.min(100, (time.now / time.total) * 100)}%` }} />
               </div>
             )}
-            {unplayable && <p className="mt-1 text-xs text-amber-200">“{unplayable}” isn&apos;t an Apple Music song, so it can&apos;t play here. Tap Skip.</p>}
+            {unplayable && <p className="mt-1 text-xs text-amber-200">“{unplayable}” isn&apos;t an Apple Music song, so it can&apos;t play here. {kickback ? "Skipping it…" : "Tap Skip."}</p>}
           </div>
           <div className="flex items-center gap-2">
             {np ? (
@@ -215,6 +269,7 @@ export function HostPlayer({ eventId, snapshot, onChanged }: { eventId: string; 
                 onChange={(e) => {
                   const v = Number(e.target.value);
                   setVolume(v);
+                  volumeRef.current = v;
                   if (mk) mk.volume = v;
                 }}
                 className="w-20"

@@ -37,6 +37,8 @@ export type PartySettings = {
   replayShowPeople: boolean;
   /** DJ Mode: the control room becomes the DJ Booth and guests see the DJ Spotlight. */
   djMode: boolean;
+  /** Kickback Mode: no DJ. We Party plays the crowd's queue by itself and fades between songs. Never on together with DJ Mode. */
+  kickback: boolean;
   /** Approval mode: guest requests wait in "Pending" until the DJ approves them. */
   approvalMode: boolean;
   /** The next N songs are locked: hearts can't move them (0 = off, max MAX_LOCK). Works with or without DJ Mode. */
@@ -72,6 +74,7 @@ export const DEFAULT_SETTINGS: PartySettings = {
   allowExplicit: true,
   replayShowPeople: true,
   djMode: false,
+  kickback: false,
   approvalMode: false,
   lockCount: 0,
   djName: "",
@@ -106,6 +109,7 @@ export function normalizeSettings(raw: unknown): PartySettings {
     allowExplicit: bool("allowExplicit"),
     replayShowPeople: bool("replayShowPeople"),
     djMode: bool("djMode"),
+    kickback: bool("kickback") && !bool("djMode"),
     approvalMode: bool("approvalMode"),
     lockCount: Math.round(num("lockCount", 0, MAX_LOCK)),
     djName: text("djName", 60),

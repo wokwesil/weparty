@@ -48,6 +48,7 @@ export function toPublicEvent(e: EventRow): EventPublic {
     maxPicks: s.maxPicks,
     replayAppleUrl: e.replay_apple_playlist_url,
     djMode: s.djMode,
+    kickback: s.kickback,
     approvalMode: s.djMode && s.approvalMode,
     lockCount: s.lockCount,
     dj:
@@ -168,7 +169,9 @@ export async function updateSettings(hostId: string, eventId: string, patch: Par
   const next = await sql.begin(async (tx) => {
     const [e] = await tx<EventRow[]>`select * from events where id = ${eventId} for update`;
     const prev = normalizeSettings(e.settings);
-    const merged = normalizeSettings({ ...prev, ...patch });
+    // A party has a DJ or it's a kickback, never both: turning one on turns the other off.
+    const modes = patch.djMode === true ? { kickback: false } : patch.kickback === true ? { djMode: false } : {};
+    const merged = normalizeSettings({ ...prev, ...patch, ...modes });
     // Putting a party on the public Upcoming Parties page is the owner's call, not an invited DJ's.
     if (merged.lobby.listed !== prev.lobby.listed && role === "dj") {
       throw forbidden("Only the party's owner can list it on Upcoming Parties.");
