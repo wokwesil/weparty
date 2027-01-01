@@ -62,6 +62,12 @@ export async function isHostPlayerEnabled() {
   return body.hostPlayer === true;
 }
 
+/** Can this screen run Kickback Mode? It needs the Apple Music key on the server and a web browser. */
+export async function kickbackReadiness(): Promise<"ready" | "no-key" | "in-app"> {
+  if (isNativeApp()) return "in-app";
+  return (await isAppleMusicAvailable()) ? "ready" : "no-key";
+}
+
 /** MusicKit playback states (from Apple's MusicKit JS docs). */
 export const PlaybackState = { playing: 2, paused: 3, stopped: 4, ended: 5, completed: 10 } as const;
 

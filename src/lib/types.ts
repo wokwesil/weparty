@@ -64,6 +64,8 @@ export type EventPublic = {
   maxPicks: number;
   replayAppleUrl: string | null;
   djMode: boolean;
+  /** Kickback Mode: no DJ, the crowd's queue plays by itself. */
+  kickback: boolean;
   approvalMode: boolean;
   lockCount: number;
   /** DJ Spotlight, shown when DJ Mode is on and a DJ name is set. */

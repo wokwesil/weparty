@@ -148,6 +148,11 @@ function Room({ code, eventId }: { code: string; eventId: string }) {
           Reconnecting… the queue below may be a few seconds behind.
         </p>
       )}
+      {data.event.kickback && !ended && (
+        <p className="mb-3 rounded-2xl bg-lime/10 px-4 py-3 text-sm ring-1 ring-lime/30">
+          🔥 <b>Kickback Mode.</b> No DJ tonight. Add songs and tap hearts, and the top song plays next.
+        </p>
+      )}
       {data.event.dj && !ended && (
         <div className="mb-3">
           <DjSpotlight dj={data.event.dj} />
